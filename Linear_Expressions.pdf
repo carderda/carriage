@@ -1,0 +1,57 @@
+#CARGO_GG Linear_Expressions
+
+"""
+questions: 
+[2/4/26]: if I raise a ValueError message in init, will the class instance automatically terminate?
+
+
+collect(): converts any algebraic equation to the form (a,b), meaning that ax + b = 0
+
+GOALS
+Feb 4th, 2026 <- happy birthday CargoGetGraded ! :)
+• correct / incorrect output ; if incorrect, identifying what step went wrong
+• count how many terms on LHS, how many terms on RHS, operation going on
+• convert to canonical form
+
+
+
+
+
+CODE
+C: Linear_Expression || methods: __init__ , collect , is_equivalent_to
+"""
+
+
+class Linear_Expression:
+    def __init__(self, latex_output):
+        self.latex_output = latex_output
+        self.LHS = latex_output.split("=")[0]
+        try:
+            self.RHS = latex_output.split("=")[1]
+        except:
+            raise ValueError("NO EQUALS SIGN\n")
+
+    #def collect(lin_exp): # convert to canonical form
+        #if not RHS == "0":
+        
+        #while not /(a,b)/:
+
+    def is_equivalent_to(lin_exp):
+        canonical_form = self.collect(self.latex_output)
+        lin_exp_canonical = self.collect(lin_exp)
+        if canonical_form == lin_exp_canonical:
+            print(f"both expressions in the equivalence class of {canonical_form}")
+            return True
+        else:
+            print(f"not equivalent: {self.latex_output} in eq class of {canonical_form}; \
+                  whereas {lin_exp} in eq class of {lin_exp_canonical}")
+            return False
+
+lin_exp = Linear_Expression("x+1 6")
+
+print("")
+print(f"LHS: {lin_exp.LHS}")
+print (f"RHS: {lin_exp.RHS}")
+print(f"\n{lin_exp.LHS}={lin_exp.RHS}")
+print("")
+
