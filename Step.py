@@ -1,0 +1,174 @@
+# CARGO_GG                                                                     Step
+
+"""
+ROLE: Parses step_text, a line of trimmed latex code.
+
+ATTRIBUTES:
+• raw_step (trimmed_latex_step)
+• equation (Equation object) 
+    * (needs to be expanded to some kind of "type, form" thing)
+• prev (previous Step)
+• next (next Step)
+• transformation_to_next_step (Transformation Object)
+
+NOT DIRECT ATTRIBUTES:
+
+
+INVARIANTS:
+"""
+
+###################################################################################
+
+#                                                                   DATA STRUCTURES
+# instance of Step class of the form:
+#
+#                   -
+#             Step stores...
+#               • raw_step
+#               • equation
+#               • pointers to PrevStep, NextStep
+#               • transformation_to_next_step
+#                   -
+#       
+#   self.raw_step = str in problem_work
+#   
+#   self.equation = Equation(Step)
+#       Equation object; later will be updated to self.type, self.form to include Expressions
+#
+#   self.prev = PrevStep
+#       * FirstStep.prev = None
+#
+#   self.next = NextStep
+#       * LastStep.next = None
+#
+#   self.transformation_to_next_step = Transformation(Step, NextStep)
+# 
+# see Equation.py for info on Equation Attributes,
+#     Transformation.py for info on Transformation
+
+
+#                                                                             VISUAL
+# Step
+#   |_ Equation
+#   |_ Transformation
+#               |_ Operation
+
+#                                                                     ROLE IN SYSTEM
+# take in raw_step: "l1"
+# output: Step (now modeled mathematically)
+
+
+#                                                                          Step OWNS
+# Equation
+# Operation
+
+
+#                                                                  Step DOES NOT OWN
+# Transformation owns Operation
+
+
+#                                                                         FUNCTIONS
+# 
+
+#                                                                            ERRORS
+# UNSUPPORTED FORM ERROR when step cannot be parsed as:
+#   • equation
+#   • expression
+#
+# UNSUPPORTED TYPE ERROR when classify_transformation() cannot identify type;
+# equation or expression not of a supported type.
+#
+# TRANSFORMATION CLASSIFICATION ERROR when analyzer cannot classify transformation
+
+# supported types: linear | polynomial | rational | composition of functions | etc
+
+#                                                                  DATA FLOW IN/OUT
+# in: step_work (one latex line of one problem)
+#   * 
+# out: Step object
+#   * each step object contains MathObject (equation or expression)
+#   * each step object has Transformation attribute
+
+
+#                                                                       ASSUMPTIONS
+# • Step assumes trimmed_latex_step is a latex string
+# 
+
+#                                                                         INVARIANT
+# if Step is LastStep in its Problem, Step.transformation_to_next_step = None
+
+###################################################################################
+
+
+# Step contains MathObject (Equation or Expression)
+
+# MathObject
+#   form: equation | expression
+#   type: linear | polynomial | rational | composition of functions | etc
+
+# then, TransformationAnalyzer
+#   dispatches by form
+#       then applies rules by type
+
+###################################################################################
+
+
+import Equation
+
+import Transformation
+
+import re
+
+#################################################################################
+
+class Step: 
+    def __init__(self, trimmed_latex_step, prev=None, next=None, transformation_to_next_step=None):
+        self.raw_step = trimmed_latex_step
+
+        # if /identified as equation/:
+        try:
+            self.equation = Equation.Equation(self.raw_step)
+        except Exception:
+        # if ValueError raised, likely an operation step
+            self.equation = None
+
+        # elif ...
+
+        self.prev = prev
+        self.next = next
+        self.transformation_to_next_step = transformation_to_next_step
+
+    def get_step(self):
+        return self.raw_step
+    
+    def get_prev(self):
+        return self.prev
+    
+    def update_prev(self, new_prev):
+        self.prev = new_prev
+
+    def get_next(self):
+        return self.next
+    
+    def update_next(self, new_next):
+        self.next = new_next
+
+    def update_transformation_to_next_step(self, T):
+        self.transformation_to_next_step = T
+
+    def is_equivalent_to(self, other):
+    # calls method from appropriate class
+        pass
+
+    def __str__(self):
+        prev = self.prev.raw_step if self.prev else None
+        next = self.next.raw_step if self.next else None
+
+        if self.transformation_to_next_step:
+            T = self.transformation_to_next_step
+            t_summary = f"[{'VALID' if T.validity else 'INVALID'}]"
+        else:
+            t_summary = None
+
+        return f"\nNode:(step: {self.raw_step}, prev: {prev}, next: {next}, T: {t_summary})"
+    

@@ -1,0 +1,48 @@
+# CARGO_GG ProcessedMistakes.py
+
+
+class ProcessedMistakes:
+    # raw_mistakes a list of Step objects 
+    # Steps with transformation_to_next_step identified as erroneous)
+    def __init__(self, raw_mistakes):
+        self.raw_mistakes = raw_mistakes
+        self.processed_mistakes = self.process(raw_mistakes)
+
+    def process(self, raw_mistakes):
+        # remove Mathpix mistake, Mathpix ramification mistake
+        processed = []
+
+        for mistake_step in raw_mistakes:
+            T = mistake_step.transformation_to_next_step
+
+            # skip terminal / missing transformations
+            if T is None:
+                continue
+
+            # skip mathpix ramification raw_mistakes
+            if mistake_step.prev:
+                if mistake_step.prev.transformation_to_next_step.mistake_type == "Mathpix Mistake":
+                    mistake_step.transformation_to_next_step = None
+                    continue
+
+            # skip mathpix reading raw_mistakes
+            if T.mistake_type == "Mathpix Mistake":
+                mistake_step.transformation_to_next_step = None
+                continue
+            
+
+            processed.append(mistake_step)
+
+        return processed
+    
+    def __iter__(self):
+        return iter(self.processed_mistakes)
+
+    def __len__(self):
+        return len(self.processed_mistakes)
+
+    def __repr__(self):
+        return f"ProcessedMistakes(n={len(self.processed_mistakes)})"
+
+    def summary(self):
+        return [str(e) for e in self.processed_mistakes]

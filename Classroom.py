@@ -1,28 +1,77 @@
-# CARGO_GG Classroom.py
+# CARGO_GG                                                             Classroom
 
-import Class_Assignments
-from Student_Problem import Student_Problem
+from StudentAssignment import StudentAssignment
 
+# THE HUB
+
+"""
+Feb 4th, 2026 <- happy birthday CargoGetGraded ! :)
+"""
+
+"""
+Classroom
+ ├── Student
+ │      ├── name
+ │      ├── [StudentAssignment1, StudentAssignment2, ...]
+ │      │       └── Problem
+ │      │               ├── Step
+ │      │               │     ├── MathObject (Equation | Expression)                
+ │      │               │     └── Transformation
+ │      │               │              ├── Operation
+ |      │               |              └── TransformationMistake (potentially)
+ │      │               └── ProcessedMistakes
+ |      └── StudentExcel
+ └── ExcelReport
+ 
+
+ Domain primitives
+    Equation
+    Expression
+    Operation
+
+Domain structures
+    Step
+    Transformation
+
+Aggregates
+    Problem
+    StudentAssignment
+    Classroom
+"""
 
 class Classroom:
-    def __init__(self, filename="class_work.txt"):
-        raw_data = Class_Assignments.load_class_work(filename)
-        self.students = []
-
-        for name, problems in raw_data:
-            student = Student(name, problems)
-            self.students.append(student)
-
-
-class Student:
-    def __init__(self, name, problems):
-        self.name = name
-        self.problems = [
-            Student_Problem(problem_work)
-            for num, problem_work in problems
+    def __init__(self, raw_data_class):
+        # raw_data_class = [(AA, problems), (BB, problems)]
+        # already parsed by ProcessRawClassAssignments
+        self.students = [
+            StudentAssignment(name, problems)
+            for name, problems in raw_data_class
         ]
 
-classroom = Classroom()
+    def full_report(self):
+        # later, want to summarize:
+        # successes
+        #   • student strengths, functional skills, intelligent moves
+        #
+        # mistakes
+        #   • mistakes report
 
-print(classroom)
+        return "\n\n\n".join(
+            student.report()
+            for student in self.students
+        )
 
+    def transformation_report(self):
+        return [s.transformation_matrix() for s in self.students]
+    
+    def mistake_report(self):
+        return [s.mistake_matrix() for s in self.students]
+        
+    def mistake_stats():
+        pass
+    
+    def __iter__(self):
+        return iter(self.students)
+
+    def __repr__(self):
+        return self.full_report()

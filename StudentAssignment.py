@@ -1,0 +1,165 @@
+#CARGO_GG StudentAssignment
+
+"""
+ROLE:
+StudentAssignment...
+"""
+
+
+##########################################################################################
+#                                                                           DATA STRUCTURES
+# instance of StudentAssignment class of the form:
+#       
+#              -
+#       StudentAssignment
+#       (name, problems)
+#              -
+#
+#   self.name : str
+#   
+#   self.problems : List[(num:int, Problem)]
+#       num : problem number
+#       Problem : DLL of Steps
+# 
+# see Problem.py for info on Problem Attributes
+
+#                                                                                   VISUAL
+# StudentAssignment
+#   |_ name: str
+#   |_ problems: List[Problem]
+#                       |_ DLL[Step]
+
+
+#                                                                           ROLE IN SYSTEM
+# take in name, raw_problems & output list of Problems; 
+# each Problem a DLL of Step objects
+
+
+
+# output: (name, problems)
+#          problems a List of Problem objects
+#           • Problem objects have:
+#                raw_work steps | raw_steps_with_transformation_mistakes |
+#                processed_mistakes |problem_correctness
+
+
+#                                                                  StudentAssignment OWNS
+# Problems
+
+
+#                                                          StudentAssignment DOES NOT OWN
+# Step
+# Problem
+# MathObject (Equation / Expression)
+# Transformation
+# ProcessedMistakes
+
+#                                                              StudentAssignment OWNED BY
+# Classroom
+
+
+#                                                                                FUNCTIONS
+#
+
+#                                                                                   ERRORS
+# \consider edge cases\
+
+#                                                                         DATA FLOW IN/OUT
+# in: name, raw_problems
+#   
+# out: List of Problems
+#   * each Problem a DLL of Steps
+
+
+#                                                                              ASSUMPTIONS
+# • raw_problems well intialized
+# 
+
+#                                                                               INVARIANTS
+# • transformation_matrix likely ragged: row lengths vary by num steps in problem
+# • problems is ordered in assignment order
+
+##########################################################################################
+
+from Problem import Problem
+
+##########################################################################################
+
+class StudentAssignment:
+    """
+    input:
+        name = "Alex Algebra"
+        raw_problems = ["l1", "l2", "l3"]
+    
+    output:
+        self.problems = [
+            (num, Problem)
+        ]
+
+    Problem a problem object; see Problem.py
+    """
+
+    def __init__(self, name, raw_problems):
+        self.name = name
+        self.problems = [
+            (_, Problem(problem_work))
+            for _, problem_work in raw_problems
+            # make sure you have something to ensure blank (skipped) problems have problem_work = empty so that later they can get score of 0
+        ]
+
+    def transformation_matrix(self):
+        """
+        output:
+            [
+        [Transformation1, Transformation2, Transformation3],
+        [Transformation1, Transformation2, Transformation3],
+            ...
+            ]
+    
+        """
+        rows = []
+        for _, problem in self.problems:
+            rows.append([
+                step.transformation_to_next_step
+                for step in problem.steps
+            ])
+        return rows
+
+    def mistake_matrix(self):
+        """
+        output:
+            [
+        [None, TransformationMistake, None]
+        [None, None None]
+        ...
+            ]
+        
+        """
+        rows = []
+        for _, problem in self.problems:
+            rows.append([
+                step.transformation_to_next_step.mistake_obj
+                if step.transformation_to_next_step
+                else None
+                for step in problem.steps
+            ])
+        return rows
+    
+    def report(self):
+        # later, want to summarize:
+        # successes
+        #   • student strengths, functional skills, intelligent moves
+        #
+        # mistakes
+        #   • mistakes report
+
+        lines = [f"Student: {self.name}"]
+        for num, P in self.problems:
+            lines.append(f"     Problem {num}: {P.summary()}")
+        return "\n".join(lines)
+
+    def __repr__(self):
+        lines = [f"Student: {self.name}"]
+        for num, problem in enumerate(self.problems, 1):
+            lines.append(f"  Problem {num}: {problem}")
+        return "\n".join(lines)
