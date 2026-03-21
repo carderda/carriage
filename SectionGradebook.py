@@ -1,9 +1,9 @@
 # CARGO_GG                                                             SectionGradebook
 
 """
-ROLE: Take in class data (from ProcessRawClassAssignments), & initializes Classroom. Later, it will
-      update Classroom, but because I currently do one entry per run, each run greates fresh Classroom
-      objects from scratch.
+ROLE: Take in class data (from ProcessRawClassAssignments), & initializes Classroom. 
+      Later, it will update Classroom, but because I currently do one entry per run, 
+      each run greates fresh Classroom objects from scratch.
 
       
 ATTRIBUTES:
@@ -67,26 +67,45 @@ INVARIANTS:
 
 ###############################################################################################
 
-import ProcessRawClassAssignments
+import ProcessRawSectionAssignments
 from Classroom import Classroom
+from ExcelReport import ExcelReport
+import re
 
 SECTION_FILE = "data/algI_raw.txt"
+SECTION_ROSTER = "data/algI_roster.txt"
 
 class SectionGradebook:
     def __init__(self, filename=SECTION_FILE):
-        raw_section_data = ProcessRawClassAssignments.load_section_work(filename)
+        try:
+            raw_section_data, assignment_type, assignment_number = ProcessRawSectionAssignments.load_section_work(filename)
+            roster = ProcessRawSectionAssignments.load_roster(SECTION_ROSTER)
+        except ValueError as e:
+            print(f"could not load file {e}")
+            print("ensure file starts with 'HW #, ICW #, or EXAM #'")
+            return
+        self.assignment_type = assignment_type
+        self.assignment_number = assignment_number
+        
         self.classrooms = {
-            section_name: Classroom(raw_data)
-            for section_name, raw_data in raw_section_data.items()
+            class_hour: Classroom(raw_data, roster.get(class_hour, []))
+            for class_hour, raw_data in raw_section_data.items()
         }
 
     def full_report(self):
-        for section_name, classroom in self.classrooms.items():
+        # hello update class_hour so that it takes
+        # 1, 1st Hour, 1st & normalizes it to 1st_hour
+        # this will help in naming the file; see ExcelReport
+        for class_hour, classroom in self.classrooms.items():
+            normalized_class_hour = self.normalize_class_hour(class_hour)
+            report = ExcelReport(classroom, normalized_class_hour, 
+                                 self.assignment_type, self.assignment_number)
+            report.build()
+            report.save()
             # generate ExcelReport for each section
-            pass
 
     def __repr__(self):
         lines = []
-        for section_name, classroom in self.classrooms.items():
-            lines.append(f"{section_name}: {len(classroom.students)} students")
+        for class_hour, classroom in self.classrooms.items():
+            lines.append(f"{class_hour}: {len(classroom.students)} students")
         return "\n".join(lines)

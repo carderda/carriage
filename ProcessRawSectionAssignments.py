@@ -30,7 +30,6 @@
 # take in raw latex (for 1+ classes of one section), 
 # output:
 #   raw_data_section = [(AA1, problems), (BB1, problems), ... (AA2, problems), ...]
-#   raw_data_section is 
 #   raw_data_class = [(Alex Algebra, problems), (Bob Binomial, problems)]
 #   raw_data_class is output from load_section_work()
 #   problems is output from split_into_problems()
@@ -42,10 +41,11 @@
 #                                      ProcessRawClassAssignments.py DOES NOT OWN
 #
 
-#                                                                       FUNCTIONS
+#                                                                     FUNCTIONS
 # read_file()
+# load_roster()  
 # load_section_work()
-# split_into_classes()
+# group_into_classes()
 # split_into_students()
 # split_into_problems()
 
@@ -85,6 +85,63 @@ def read_file(path):
 
     with open(full_path, "r") as f:
         return f.read().splitlines()
+#################################################################################
+#                                                                     LOAD ROSTER
+
+def load_roster(filename):
+    """
+    input:
+        Class: 1st Hour
+        Alex Algebra
+        Bob Binomial
+
+        Class: 5th Hour
+        Amanda Arithmetic
+    
+    output:
+        {
+            "1st_hour": ["Alex Algebra", "Bob Binomial"],
+            "5th_hour": ["Amanda Arithmetic"]
+        }
+    """
+    lines = read_file(filename)
+    roster = {}
+    current_class = None
+
+    for line in lines:
+        line = line.strip()
+        if not line:
+            continue
+        class_match = CLASS_RE.match(line)
+        if class_match:
+            current_class = normalize_class_hour(class_match.group(1))
+            roster[current_class] = []
+        elif current_class is not None:
+            roster[current_class].append(line)
+
+    return roster
+
+#################################################################################
+#                                               IDENTIFY ASSIGNMENT TYPE & NUMBER
+
+def identify_assignment_type_and_number(lines):
+
+    HW_RE = re.compile(r"^HW\s*(.+)$", re.MULTILINE)
+    ICW_RE = re.compile(r"^ICW\s*(.+)$", re.MULTILINE)
+    EXAM_RE = re.compile(r"^Exam\s*(.+)$", re.MULTILINE)
+    
+    for line in lines:
+        m = HW_RE.match(line)
+        if m:
+            return ("HW", m.group(1).strip())
+        m = ICW_RE.match(line)
+        if m:
+            return ("ICW", m.group(1).strip())
+        m = EXAM_RE.match(line)
+        if m:
+            return ("EXAM", m.group(1).strip())
+
+    raise ValueError("CANNOT IDENTIFY ASSIGNMENT TYPE")
 
 #################################################################################
 #                                                              SPLIT INTO CLASSES
@@ -92,7 +149,22 @@ CLASS_RE = re.compile(r"^Class:\s*(.+)$")
 # save whatever matches (.+)
 # consider modifying this to allow for "1st" or "1st hour"
 
-def split_into_classes(lines):
+def normalize_class_hour(class_hour):
+    i = 1
+    while str(i) not in class_hour and i <= 8:
+        i+=1
+    hour = str(i)
+    if hour == "1":
+        hour += "st"
+    elif hour == "2":
+        hour += "nd"
+    elif hour == "3":
+        hour += "rd"
+    else:
+        hour += "th"
+    return f"{hour}_hour"
+
+def group_into_classes(lines):
     """
     input:
         lines is read_file(path)
@@ -104,27 +176,23 @@ def split_into_classes(lines):
             "7th Hour": [...lines...]
         }
     """
+
     classes = {}
     current_class = None
-    current_lines = []
 
     for line in lines:
         class_match = CLASS_RE.match(line)
         if class_match:
-            if current_class is not None:
-                classes[current_class] = current_lines
-            current_class = class_match.group(1)
-            current_lines = []
+            current_class = normalize_class_hour(class_match.group(1))
+            if current_class not in classes:
+                classes[current_class] = []
         else:
             if current_class is not None:
-                current_lines.append(line)
+                classes[current_class].append(line)
 
-    if current_class is None:
-        raise StructuralError("No class header found.")
+    if not classes:
+        raise StructuralError("NO CLASS HEADER FOUND")
     
-    # save last class
-    classes[current_class] = current_lines
-
     return classes
 
 #################################################################################
@@ -143,11 +211,12 @@ NAME_RE = re.compile(r"^Name:\s*(.+)$")
 def split_into_students(lines):
     """
     input:
-      lines from output of split_into_classes:
+      list of lines: [lines1, lines5, lines7]
+      from output of group_into_classes:
       {
-            "1st Hour": [...lines...],
-            "5th Hour": [...lines...],
-            "7th Hour": [...lines...]
+            "1st Hour": [...lines1...],
+            "5th Hour": [...lines5...],
+            "7th Hour": [...lines7...]
         }
                                                                        
      output:
@@ -247,10 +316,13 @@ def load_section_work(filename):
     """
     
     lines = read_file(filename)
-    class_work = split_into_classes(lines)
+
+    assignment_type, assignment_number = identify_assignment_type_and_number(lines)
+
+    classes_work = group_into_classes(lines)
 
     result = {}
-    for class_name, class_lines in class_work.items():
+    for class_name, class_lines in classes_work.items():
         students_work = split_into_students(class_lines)
         raw_data = []
         for name, student_lines in students_work:
@@ -258,7 +330,7 @@ def load_section_work(filename):
             raw_data.append((name, problems))
         result[class_name] = raw_data
 
-    return result
+    return result, assignment_type, assignment_number
 
 #################################################################################
 #                                                                          ERRORS

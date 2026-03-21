@@ -96,7 +96,7 @@ from sympy import simplify
 
 import Transformation
 
-import Operation
+from Operation import Operation
 
 # class TransformationAnalyzer:
 
@@ -111,10 +111,10 @@ class EquationTransformationAnalyzer:
         self.eq_b = step_b.equation
         # Equation object
 
-        T, Operation = self.analyze(step_a, step_b)
-        T.operation = Operation
+        T, op = self.analyze(step_a, step_b)
+        T.operation = op
         self.transformation = T 
-        self.operation = Operation
+        self.operation = op
         
 
         self.update()
@@ -127,7 +127,7 @@ class EquationTransformationAnalyzer:
         eq_a = self.eq_a
         eq_b = self.eq_b
         T = Transformation.Transformation(step_a, step_b)
-        operation = None
+        op = None
 
 #############################################################################################
 #                                                                   added / subtracted a term
@@ -136,13 +136,13 @@ class EquationTransformationAnalyzer:
         rhs_delta = eq_b.rhs - eq_a.rhs
 
         if simplify(lhs_delta - rhs_delta) == 0:
-            operation = Operation("add_term", lhs_delta, "both_sides")
+            op = Operation("add_term", lhs_delta, "both_sides")
 
         elif rhs_delta == 0 and lhs_delta != 0:
-            operation = Operation("add_term", lhs_delta, "lhs_only")
+            op = Operation("add_term", lhs_delta, "lhs_only")
             
         elif lhs_delta == 0 and rhs_delta != 0:
-            operation = Operation("add_term", rhs_delta, "rhs_only")
+            op = Operation("add_term", rhs_delta, "rhs_only")
 
 ##############################################################################################
 #                                                           multiplied / divided by a constant
@@ -152,30 +152,30 @@ class EquationTransformationAnalyzer:
             rhs_times = simplify(eq_b.rhs/eq_a.rhs)
 
             if lhs_times == rhs_times:
-                operation = Operation("multiply", lhs_times, "both_sides")
+                op = Operation("multiply", lhs_times, "both_sides")
 
             elif rhs_times == 1 and lhs_times != 1:
-                operation = Operation("multiply", lhs_times, "lhs_only")
+                op = Operation("multiply", lhs_times, "lhs_only")
 
             elif lhs_times == 1 and rhs_times != 1:
-                operation = Operation("multiply", rhs_times, "rhs_only")
+                op = Operation("multiply", rhs_times, "rhs_only")
 
 
 ##############################################################################################
 #                                                                              erroneous moves
 
         elif lhs_delta == -rhs_delta:
-            operation = Operation("move_term", abs(lhs_delta), "across_equals_sign")
+            op = Operation("move_term", abs(lhs_delta), "across_equals_sign")
             # 2+3x=5 -> 2=3x+5
 
         elif lhs_delta == rhs_delta == 0:
             if eq_b.num_terms < eq_a.num_terms:
-                operation = Operation("combined_like_terms", 0, "HELLO")
+                op = Operation("combined_like_terms", 0, "HELLO")
             else:
                 raise ValueError("NO CHANGE BETWEEN STEPS\n")
 
 
-        return T, operation
+        return T, op
 
 #############################################################################################
 #                                                                                      UPDATE

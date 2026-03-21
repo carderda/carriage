@@ -40,10 +40,25 @@ Aggregates
 """
 
 class Classroom:
-    def __init__(self, raw_data_class):
+    def __init__(self, raw_data_class, roster):
+        # roster of the form
+        """
+        # data/algI_roster.txt
+        Class: 1st Hour
+        Alex Algebra
+        Bob Binomial
+        Carol Calculus
+
+        Class: 5th Hour
+        Amanda Arithmetic
+        Billie Bijective
+        
+        """
+        self.students = roster
+
         # raw_data_class = [(AA, problems), (BB, problems)]
         # already parsed by ProcessRawClassAssignments
-        self.students = [
+        self.student_assignments = [
             StudentAssignment(name, problems)
             for name, problems in raw_data_class
         ]
@@ -57,21 +72,21 @@ class Classroom:
         #   • mistakes report
 
         return "\n\n\n".join(
-            student.report()
-            for student in self.students
+            student_assignment.report()
+            for student_assignment in self.student_assignments
         )
 
     def transformation_report(self):
-        return [s.transformation_matrix() for s in self.students]
+        return [s.transformation_matrix() for s in self.student_assignments]
     
     def mistake_report(self):
-        return [s.mistake_matrix() for s in self.students]
+        return [s.mistake_matrix() for s in self.student_assignments]
         
     def mistake_stats():
         pass
     
     def __iter__(self):
-        return iter(self.students)
+        return iter(self.student_assignments)
 
     def __repr__(self):
         return self.full_report()

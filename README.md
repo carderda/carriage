@@ -1,5 +1,13 @@
 # CargoGetGraded
 
+CargoGetGraded/
+ ├── data/
+ │     └── algI_raw.txt        ← input files live here
+ ├── outputs/
+ │     └── algI_1st_hour_HW.xlsx   ← generated files go here
+ ├── main.py
+ └── SectionGradebook.py
+        └── Classroom.py
 
 
 ## Getting started

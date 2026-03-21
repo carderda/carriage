@@ -2,7 +2,7 @@
 
 """
 ROLE: Stores information about the Transformation between two Step objects,
-      given Step.equation.
+      given Step.equation
 
 ATTRIBUTES:
 • type

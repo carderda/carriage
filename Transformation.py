@@ -108,7 +108,7 @@ INVARIANTS:
 
 ##########################################################################################
 
-from operation import Operation
+from Operation import Operation
 
 class Transformation:
     # step_a, step_b Student_Step objects

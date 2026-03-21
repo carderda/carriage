@@ -1,0 +1,100 @@
+HW 1
+Class: 1st Hour
+Name: Alex Algebra
+1.
+$$
+\begin{array}{r}
+8=-x+6 \\
+x+2=0 \\
+x=-2 \\
+\end{array}
+$$
+2.
+$$
+\begin{array}{r}
+2x - 6 = 3x + 9 \\
++6 +6 \\
+2x = 3x + 15 \\
+x = 42 \\
+-1x = 15 \\
+x = -15
+\end{array}
+$$
+
+HW 1
+Class: 1st Hour
+Name: Bob Binomial
+1.
+$$
+\begin{array}{r}
+8=-x+6 \\
+x-2=0 \\
+x=2 \\
+\end{array}
+$$
+2.
+$$
+\begin{array}{r}
+2x - 6 = 3x + 9 \\
++6 +6 \\
+2x = 3x + 15 \\
+-x = 15 \\
+x = 15 \\
+\end{array}
+$$
+
+HW 1
+Class: 1st Hour
+Name: Carol Calculus
+\begin{array}{r}
+x=0
+\end{array}
+$$
+2.
+$$
+\begin{array}{r}
+x=0
+\end{array}
+$$
+
+HW 1
+Class: 5th Hour
+Name: Amanda Arithmetic
+\begin{array}{r}
+x=0
+\end{array}
+$$
+2.
+$$
+\begin{array}{r}
+x=0
+\end{array}
+$$
+
+HW 1
+Class: 5th Hour
+Name: Billie Bijection
+\begin{array}{r}
+x=0
+\end{array}
+$$
+2.
+$$
+\begin{array}{r}
+x=0
+\end{array}
+$$
+
+HW 1
+Class: 7th Hour
+Name: Andy AlJabr
+\begin{array}{r}
+x=0
+\end{array}
+$$
+2.
+$$
+\begin{array}{r}
+x=0
+\end{array}
+$$
