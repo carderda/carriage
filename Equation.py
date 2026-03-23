@@ -136,6 +136,7 @@ from sympy import Eq
 from sympy import Symbol
 from sympy import solve
 from sympy import simplify
+from sympy import expand
 
 from sympy.parsing.sympy_parser import parse_expr
 
@@ -182,13 +183,19 @@ class Equation:
 
         try:
             self.degree = self.determine_degree()
-        except:
+        except Exception as e:
             self.degree = "not a polynomial"
+            # uncomment to debug: print(f"degree error: {e})
 
+
+        # hello; need to consider when to call has_zero_solutions & has_infinitely_many_solutions
+        """
         self.has_zero_solutions = self.has_zero_solutions()
         self.has_infinitely_many_solutions = self.has_infinitely_many_solutions()
+        """
+        
         if self.degree == 1:
-            if not self.has_zero_solutions and not self.has_infinitely_many_solutions:
+            if not self.has_zero_solutions() and not self.has_infinitely_many_solutions():
                 self.has_exactly_one_solution = True
             else:
                 self.has_exactly_one_solution = False
@@ -200,6 +207,7 @@ class Equation:
 
         # in fact, the ValueError("NO VARIALBE\n") alone should catch most operation steps
 
+    # hello need to consider cases beyond 3x -> 3*x
     def normalize_algebra(self):
         # trimmed latex to sympy
         # 3x -> 3*x
@@ -231,7 +239,7 @@ class Equation:
         
     def has_zero_solutions(self):
     # returns True or False
-        if self.zero_form.is_constant():
+        if self.zero_form.is_constant() and self.zero_form != 0:
             return True
         else:
             return False
@@ -242,9 +250,9 @@ class Equation:
         if self.zero_form == 0:
             if other.zero_form == 0:
                 return True
-            else:
+            elif other.zero_form != 0:
                 return False
-        return simplify(self.zero_form / other.zero_form).is_constant()
+        return expand(self.zero_form / other.zero_form).is_constant()
 
 
     # idea: force student to write 'goal', as in "solve for x" or "convert to slope-intercept form"

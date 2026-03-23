@@ -88,7 +88,7 @@ class SectionGradebook:
         self.assignment_number = assignment_number
         
         self.classrooms = {
-            class_hour: Classroom(raw_data, roster.get(class_hour, []))
+            class_hour: Classroom(raw_data, roster.get(class_hour, []), class_hour)
             for class_hour, raw_data in raw_section_data.items()
         }
 
@@ -97,8 +97,7 @@ class SectionGradebook:
         # 1, 1st Hour, 1st & normalizes it to 1st_hour
         # this will help in naming the file; see ExcelReport
         for class_hour, classroom in self.classrooms.items():
-            normalized_class_hour = self.normalize_class_hour(class_hour)
-            report = ExcelReport(classroom, normalized_class_hour, 
+            report = ExcelReport(classroom, class_hour, 
                                  self.assignment_type, self.assignment_number)
             report.build()
             report.save()

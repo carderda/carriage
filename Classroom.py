@@ -40,7 +40,7 @@ Aggregates
 """
 
 class Classroom:
-    def __init__(self, raw_data_class, roster):
+    def __init__(self, raw_data_class, roster, class_hour):
         # roster of the form
         """
         # data/algI_roster.txt
@@ -54,6 +54,7 @@ class Classroom:
         Billie Bijective
         
         """
+        self.class_hour = class_hour
         self.students = roster
 
         # raw_data_class = [(AA, problems), (BB, problems)]
