@@ -192,7 +192,7 @@ class EquationTransformationAnalyzer:
             T.update_logical(False)
             T.update_desc_logic("unsupported step form")
             T.finalize_mistake()
-            return T
+            return
  
         # goal being to update
         # T.validity = ...
@@ -212,3 +212,4 @@ class EquationTransformationAnalyzer:
             else:
                 T.update_logical(False)
                 T.update_desc_logic(None)
+            T.finalize_mistake()

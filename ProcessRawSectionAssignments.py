@@ -1,5 +1,19 @@
 # CARGO_GG                                             ProcessRawClassAssignments
 
+"""
+future: preserve full Mathpix confidence list per line. of the form
+
+{
+    "latex_styled": "2x + 3 = 7",
+    "confidence": 0.94,
+    "latex_list": [
+        {"latex": "2x + 3 = 7", "confidence": 0.94},
+        {"latex": "2x + 3 = 1", "confidence": 0.04},
+        {"latex": "2x + 3 - 7", "confidence": 0.02}
+    ]
+}
+"""
+
 # This module is the ONLY layer allowed to read raw class files.
 # All downstream modules receive structured data only.
 

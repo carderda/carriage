@@ -80,6 +80,19 @@ class SectionGradebook:
         try:
             raw_section_data, assignment_type, assignment_number = ProcessRawSectionAssignments.load_section_work(filename)
             roster = ProcessRawSectionAssignments.load_roster(SECTION_ROSTER)
+            # roster of the form
+            """
+            # data/algI_roster.txt
+            Class: 1st Hour
+            Alex Algebra
+            Bob Binomial
+            Carol Calculus
+
+            Class: 5th Hour
+            Amanda Arithmetic
+            Billie Bijective
+            """
+            
         except ValueError as e:
             print(f"could not load file {e}")
             print("ensure file starts with 'HW #, ICW #, or EXAM #'")

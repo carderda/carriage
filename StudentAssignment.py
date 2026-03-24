@@ -2,7 +2,8 @@
 
 """
 ROLE:
-StudentAssignment...
+StudentAssignment takes in name (str) & raw_problems (parsed by ProcessRawSectionAssignments)
+& outputs a list of Problem objects.
 """
 
 
@@ -40,7 +41,7 @@ StudentAssignment...
 #          problems a List of Problem objects
 #           • Problem objects have:
 #                raw_work steps | raw_steps_with_transformation_mistakes |
-#                processed_mistakes |problem_correctness
+#                processed_mistakes | problem_correctness
 
 
 #                                                                  StudentAssignment OWNS
@@ -73,7 +74,8 @@ StudentAssignment...
 
 #                                                                              ASSUMPTIONS
 # • raw_problems well intialized
-# 
+# • self.name exactly matches roster name string
+#       (nicknames, Mathpix misreads will break assignment_lookup)
 
 #                                                                               INVARIANTS
 # • transformation_matrix likely ragged: row lengths vary by num steps in problem
@@ -100,6 +102,7 @@ class StudentAssignment:
     """
 
     def __init__(self, name, raw_problems):
+        print(f"processing student {name}")
         self.name = name
         self.problems = [
             (_, Problem(problem_work))
@@ -108,6 +111,7 @@ class StudentAssignment:
         ]
 
     def transformation_matrix(self):
+        # note: likely ragged
         """
         output:
             [
@@ -160,6 +164,6 @@ class StudentAssignment:
 
     def __repr__(self):
         lines = [f"Student: {self.name}"]
-        for num, problem in enumerate(self.problems, 1):
+        for num, problem in self.problems:
             lines.append(f"  Problem {num}: {problem}")
         return "\n".join(lines)

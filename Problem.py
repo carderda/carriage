@@ -121,7 +121,7 @@ import TransformationAnalyzer
 
 import Transformation
 
-import ProcessedMistakes
+from ProcessedMistakes import ProcessedMistakes
 
 from Step import Step
 
@@ -134,6 +134,7 @@ class Problem:
 # instance of the class a DLL of steps
 
     def __init__(self, problem_work):
+        print(f"processing problem {problem_work}")
         self.raw_work = problem_work
         self.steps = []
         self.build_steps()
@@ -176,11 +177,13 @@ class Problem:
         #                             want MISTAKE_N+1 to not be appended to processed_mistakes
         #           (MISTAKE_N+1 is ramification of Mathpix Mistake; raw_mistakes classifies
         #           it as a "Student Mistake")
-        self.processed_mistakes = ProcessedMistakes.ProcessedMistakes(self.raw_steps_with_transformation_mistakes)
+        self.processed_mistakes = ProcessedMistakes(self.raw_steps_with_transformation_mistakes)
 
         # mistakes have been processed
 
         self.correctness = self.is_problem_correct()
+
+        print(self)
         
     def build_steps(self):
         """
@@ -199,15 +202,20 @@ class Problem:
             
             s = line.strip()
 
-            # remove latex delimiters
+            # filter out latex delimiters
             if s in ("$$", "\\[", "\\]"):
                 continue
 
-            # remove array begin/end
+            # filter out array begin/end
             if s.startswith("\\begin"):
                 continue
             if s.startswith("\\end"):
                 continue
+
+            # filter out assignment header lines
+            if re.match(r'^(HW|ICW|Exam)\s+\d+$', s):
+                continue
+
 
             # split multi-steps on latex newline
             parts = s.split("\\\\")

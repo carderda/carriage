@@ -1,6 +1,7 @@
 # CARGO_GG                                                             Classroom
 
 from StudentAssignment import StudentAssignment
+from Student import Student
 
 # THE HUB
 
@@ -10,11 +11,11 @@ Feb 4th, 2026 <- happy birthday CargoGetGraded ! :)
 
 """
 Classroom
- ├── Student
+ ├── [Student1, Student2, ...]
  │      ├── name
  │      ├── [StudentAssignment1, StudentAssignment2, ...]
- │      │       └── Problem
- │      │               ├── Step
+ │      │       └── [Problem1, Problem2, ...]
+ │      │               ├── [Step1, Step2, ...]
  │      │               │     ├── MathObject (Equation | Expression)                
  │      │               │     └── Transformation
  │      │               │              ├── Operation
@@ -41,28 +42,21 @@ Aggregates
 
 class Classroom:
     def __init__(self, raw_data_class, roster, class_hour):
-        # roster of the form
-        """
-        # data/algI_roster.txt
-        Class: 1st Hour
-        Alex Algebra
-        Bob Binomial
-        Carol Calculus
 
-        Class: 5th Hour
-        Amanda Arithmetic
-        Billie Bijective
-        
-        """
         self.class_hour = class_hour
-        self.students = roster
+
+        assignment_lookup = {
+            name: StudentAssignment(name, problems)
+            for name, problems in raw_data_class
+        }
+
+        # roster of the form
+        # ['Alex Algebra', 'Bob Binomial', 'Carol Calculus']
+        self.students = [Student(name, assignment_lookup.get(name)) for name in roster]
 
         # raw_data_class = [(AA, problems), (BB, problems)]
-        # already parsed by ProcessRawClassAssignments
-        self.student_assignments = [
-            StudentAssignment(name, problems)
-            for name, problems in raw_data_class
-        ]
+        self.all_assignments = [sa for student in self.students
+                                for sa in student.assignments]
 
     def full_report(self):
         # later, want to summarize:
@@ -73,12 +67,15 @@ class Classroom:
         #   • mistakes report
 
         return "\n\n\n".join(
-            student_assignment.report()
-            for student_assignment in self.student_assignments
+            sa.report()
+            for student in self.students
+            for sa in student.assignments
         )
 
     def transformation_report(self):
-        return [s.transformation_matrix() for s in self.student_assignments]
+        return [sa.transformation_matrix()
+                for student in self.students
+                for sa in student.assignments]
     
     def mistake_report(self):
         return [s.mistake_matrix() for s in self.student_assignments]

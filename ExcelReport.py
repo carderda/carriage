@@ -1,5 +1,116 @@
 # CARGO_GG                                                             ExcelReport
 
+# hello rn roster initialization happens at _build_HW() level, but it'd be better if
+# it happened at the build() level
+
+"""
+ROLE: Takes in classroom (Classroom object), 
+      section_name, assignment_type, assignment_number (from ProcessRawSectionAssignments)
+      & creates (if initializing the roster) or updates (if inputting an assignment)
+      the teacher excel sheet by class & by assignment type (HW, ICW, Exam).
+
+ATTRIBUTES:
+Intrinsic
+    classroom
+    section_name
+    assignment_type
+    assignment_number
+Derived
+    students         (list of Student objects)
+    wb (Excel sheet)
+
+METHODS:
+    display_name
+    build
+        _build_HW
+        _build_ICW
+        _build_EXAM
+    save
+
+NOT DIRECT ATTRIBUTES:
+
+
+INVARIANTS:
+_build_HW: each additional assignment takes up the next 4 columns:
+           Mastery Score (0-4), Grade (0-100), Commentary, Link to student report / assignment
+_build_ICW:
+_build_EXAM:
+
+• column A for student names
+• row 1 reserved for assignment title headers (ex: "HW 1")
+• row 2 reserved for column sub-headers
+        (Mastery Score (0-4), Grade (0-100), Commentary, Link to student report / assignment
+"""
+
+
+##########################################################################################
+#                                                                           DATA STRUCTURES
+# instance of ExcelReport class of the form:
+#       
+#               -
+#        Excel Worksheet
+#               -
+
+#                                                                                   VISUAL
+
+#                                                                           ROLE IN SYSTEM
+# Takes in classroom (Classroom object), 
+# section_name, assignment_type, assignment_number (from ProcessRawSectionAssignments)
+# & creates (if initializing the roster) or updates (if inputting an assignment)
+# the teacher excel sheet by class & by assignment type (HW, ICW, Exam).
+
+
+
+#                                                                           ExcelReport OWNS
+# ws
+
+#                                                                     ExcelReport DEPENDS ON
+# Classroom
+
+
+#                                                                   ExcelReport DOES NOT OWN
+# 
+
+#                                                                       ExcelReport OWNED BY
+# SectionReport
+
+
+#                                                                                FUNCTIONS
+#
+
+#                                                                                   ERRORS
+# ValueError if unknown assignment_type
+
+#                                                                         DATA FLOW IN/OUT
+# in: classroom (Classroom object)
+#     section_name (str, normalized e.g. "1st_hour")
+#     assignment_type (str, "HW" | "ICW" | "EXAM")
+#     assignment_number (str)
+#   
+# out: .xlsx file written to output_dir
+#      self.wb updated (Workbook object)
+
+
+#                                                                              ASSUMPTIONS
+#  • all student_assignments have student_assignment.name matching a string identified in
+#    the roster
+#       (nicknames, Mathpix misreads will break assignment_lookup)
+#
+#  • if (somehow) duplicate assignment for a student, the second assignment info will
+#    overwrite the first.
+
+#                                                                               INVARIANTS
+# • in _build_HW, each additional assignment takes up the next 4 columns:
+#       Mastery Score (0-4), Grade (0-100), Commentary, Link to student report / assignment
+
+
+#                                                                             KNOWN ISSUES
+# • roster initialization (writing student names to col A) currently happens inside
+#   _build_HW(). this should be refactored to build() level so that ICW & EXAM
+#   sheets also get initialized correctly without duplicating the logic.
+
+##########################################################################################
+
 import openpyxl
 import openpyxl.cell.cell
 from openpyxl.styles import Alignment
@@ -8,17 +119,15 @@ from Classroom import Classroom
 
 
 class ExcelReport:
-    def __init__(self, Classroom, section_name, assignment_type, assignment_number):
-        # Classroom: a Classroom object
+    def __init__(self, classroom, section_name, assignment_type, assignment_number):
+        # classroom: a Classroom object
         # section_name: str, e.g. "1st_Hour"
         # assignment_type: str, "HW", "ICW", or "EXAM"
         # assignment_number: str... want to convert to int hello
         # *** see SectionGradebook
-        self.Classroom = Classroom
-        self.students = Classroom.students 
+        self.classroom = classroom
+        self.students = classroom.students
         # [Alex Algebra, Bob Binomial, ...]
-        self.assignments = Classroom.student_assignments 
-        # [StudentAssignment1, StudentAssignment2, ...]
         self.section_name = section_name
         self.assignment_type = assignment_type
         self.assignment_number = assignment_number
@@ -40,9 +149,6 @@ class ExcelReport:
             raise ValueError(f"UNKNOWN ASSIGNMENT TYPE: {self.assignment_type}")
 
     def _build_HW(self, output_dir):
-        print(f"DEBUG students: {self.students}")
-        for student in self.students:
-            print(f"student {student} of type: {type(student)}")
         filename = f"{output_dir}{self.section_name}_{self.assignment_type}.xlsx"
         # of the form "outputs/1st_hour_HW.xlsx
 
@@ -54,15 +160,12 @@ class ExcelReport:
         else:
             wb = openpyxl.Workbook()
             ws = wb.active
-            print(f"DEBUG ws id in else: {id(ws)}")
             ws.title = f"{self.section_name} HW"
             ws.merge_cells("B1:E1")
             ws["B1"] = f"{self.section_name} HW {self.assignment_number}"
-            for i, name in enumerate(self.students):
-                display = self.display_name(name)
-                print(f"display_name returned: {display!r} type: {type(display)}")
-                ws.cell(row=i+3, column=1, value=self.display_name(name))
-                print(f"immediately after write, A{i+3}={ws.cell(row=i+3, column=1).value!r}")
+            for i, student in enumerate(self.students):
+                display = self.display_name(student.name)
+                ws.cell(row=i+3, column=1, value=display)
 
         # find next empty column (first column X st X2 is empty)
         # so finds "HW 1" or "HW 2"; 
@@ -85,15 +188,26 @@ class ExcelReport:
         ws.cell(row=2, column=start_col+2, value="Commentary")
         ws.cell(row=2, column=start_col+3, value="Student Report")
 
-        assignment_lookup = {sa.name: sa for sa in self.assignments}
+        assignment_lookup = {sa.name: sa 
+                             for student in self.students
+                             for sa in student.assignments}
 
-        for i, name in enumerate(self.students):
-            sa = assignment_lookup.get(name)
+        for i, student in enumerate(self.students):
             row = i+3
-            if sa:
-                ws.cell(row=row, column=start_col,     value="")
-                ws.cell(row=row, column=start_col + 1, value="")
-                ws.cell(row=row, column=start_col + 2, value="")
+            if student.assignments:
+                sa = student.assignments[0] # pilot: one assignment per run
+
+                # hello don't fully understand the following line
+                points = sum(1 for _,p in sa.problems if p.correctness)
+                total = len(sa.problems)
+                grade = round((points / total) * 100, 1)
+
+                commentary = "; ".join(
+                    p.summary() for _,p in sa.problems if not p.correctness
+                                       )
+                ws.cell(row=row, column=start_col,     value="") # Mastery Score
+                ws.cell(row=row, column=start_col + 1, value=grade) # Grade
+                ws.cell(row=row, column=start_col + 2, value=commentary) # Commentary
                 ws.cell(row=row, column=start_col + 3, value="link to student report/assignment")
         # if a student in the roster did not submit work,
         # the cells associated with that assignment remain empty
@@ -116,7 +230,6 @@ class ExcelReport:
                             if not isinstance(cell, openpyxl.cell.cell.MergedCell)]
             if not normal_cells:
                 continue
-            print(f"col: {normal_cells[0].column_letter}, cells: {[(c.value, type(c).__name__) for c in normal_cells[:3]]}")
             max_length = max(
                 (len(str(cell.value)) for cell in normal_cells if cell.value),
                  default=10
@@ -124,9 +237,6 @@ class ExcelReport:
             ws.column_dimensions[normal_cells[0].column_letter].width = max_length + 4
 
         self.wb = wb
-        print(f"DEBUG ws id before read: {id(ws)}")
-        print(f"DEBUG cell A3: {ws.cell(row=3, column=1).value}")
-        print(f"DEBUG cell A4: {ws.cell(row=4, column=1).value}")
 
 
     def _build_ICW(self, output_dir):

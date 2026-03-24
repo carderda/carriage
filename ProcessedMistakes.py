@@ -7,6 +7,7 @@ class ProcessedMistakes:
     def __init__(self, raw_mistakes):
         self.raw_mistakes = raw_mistakes
         self.processed_mistakes = self.process(raw_mistakes)
+        print(self)
 
     def process(self, raw_mistakes):
         # remove Mathpix mistake, Mathpix ramification mistake
@@ -21,7 +22,8 @@ class ProcessedMistakes:
 
             # skip mathpix ramification raw_mistakes
             if mistake_step.prev:
-                if mistake_step.prev.transformation_to_next_step.mistake_type == "Mathpix Mistake":
+                prev_T = mistake_step.prev.transformation_to_next_step
+                if prev_T and prev_T.mistake_type == "Mathpix Mistake":
                     mistake_step.transformation_to_next_step = None
                     continue
 
