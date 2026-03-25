@@ -196,18 +196,9 @@ class ExcelReport:
             row = i+3
             if student.assignments:
                 sa = student.assignments[0] # pilot: one assignment per run
-
-                # hello don't fully understand the following line
-                points = sum(1 for _,p in sa.problems if p.correctness)
-                total = len(sa.problems)
-                grade = round((points / total) * 100, 1)
-
-                commentary = "; ".join(
-                    p.summary() for _,p in sa.problems if not p.correctness
-                                       )
                 ws.cell(row=row, column=start_col,     value="") # Mastery Score
-                ws.cell(row=row, column=start_col + 1, value=grade) # Grade
-                ws.cell(row=row, column=start_col + 2, value=commentary) # Commentary
+                ws.cell(row=row, column=start_col + 1, value=sa.grade()) # Grade
+                ws.cell(row=row, column=start_col + 2, value=sa.commentary()) # Commentary
                 ws.cell(row=row, column=start_col + 3, value="link to student report/assignment")
         # if a student in the roster did not submit work,
         # the cells associated with that assignment remain empty

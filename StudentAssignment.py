@@ -162,6 +162,29 @@ class StudentAssignment:
             lines.append(f"     Problem {num}: {P.summary()}")
         return "\n".join(lines)
 
+    def grade(self):
+        if not self.problems:
+            return 0
+
+        points = sum(1 for _, problem in self.problems if problem.correctness)
+
+        # hello need to consider if self.problems gives correct total
+        # say student does 10/20 problems, gets 5 correct. need to consider if
+        # grade() would give them a 50% or a 25%. 
+        return round((points / len(self.problems))*100)
+    
+    def commentary(self):
+        parts = []
+        for num, problem in self.problems:
+            if problem.correctness:
+                continue
+            mistakes = problem.processed_mistakes.summary() if problem.processed_mistakes else []
+            if mistakes:
+                parts.append(f"P{num}: {', '.join(mistakes)}")
+            else:
+                parts.append(f"P{num}: incorrect")
+        return "; ".join(parts)
+
     def __repr__(self):
         lines = [f"Student: {self.name}"]
         for num, problem in self.problems:

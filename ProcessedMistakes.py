@@ -47,4 +47,15 @@ class ProcessedMistakes:
         return f"ProcessedMistakes(n={len(self.processed_mistakes)})"
 
     def summary(self):
-        return [str(e) for e in self.processed_mistakes]
+        summaries = []
+        for step in self.processed_mistakes:
+            T = getattr(step, "transformation_to_next_step", None)
+            if T and getattr(T, "mistake_obj", None) and getattr(T.mistake_obj, "type", None):
+                summaries.append(str(T.mistake_obj.type))
+                continue
+            if T and getattr(T, "mistake_type", None):
+                summaries.append(str(T.mistake_type))
+                continue
+            raw = getattr(step, "raw_step", None)
+            summaries.append(raw if raw is not None else "Unknown mistake")
+        return summaries
