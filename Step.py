@@ -33,7 +33,10 @@ INVARIANTS:
 #   self.raw_step = str in problem_work
 #   
 #   self.equation = Equation(Step)
-#       Equation object; later will be updated to self.type, self.form to include Expressions
+#       Equation object (or None); later will be updated to self.type, self.form to include Expressions
+#
+#   self.expression = Expression(Step)
+#       Expression object (or None)
 #
 #   self.prev = PrevStep
 #       * FirstStep.prev = None
@@ -60,7 +63,8 @@ INVARIANTS:
 
 #                                                                          Step OWNS
 # Equation
-# Operation
+# Expression
+# Transformation
 
 
 #                                                                  Step DOES NOT OWN
@@ -113,7 +117,8 @@ INVARIANTS:
 ###################################################################################
 
 
-import Equation
+from Equation import Equation
+from Expression import Expression
 
 import Transformation
 
@@ -127,12 +132,16 @@ class Step:
 
         # if /identified as equation/:
         try:
-            self.equation = Equation.Equation(self.raw_step)
+            self.equation = Equation(self.raw_step)
         except Exception:
         # if ValueError raised, likely an operation step
             self.equation = None
 
         # elif ...
+        try:
+            self.expression = Expression(self.raw_step)
+        except Exception:
+            self.expression = None
 
         self.prev = prev
         self.next = next
