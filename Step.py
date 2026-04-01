@@ -127,21 +127,24 @@ import re
 #################################################################################
 
 class Step: 
-    def __init__(self, trimmed_latex_step, prev=None, next=None, transformation_to_next_step=None):
+    def __init__(self, trimmed_latex_step, prev=None, next=None, transformation_to_next_step=None, prefer_form=None):
         self.raw_step = trimmed_latex_step
 
-        # if /identified as equation/:
-        try:
-            self.equation = Equation(self.raw_step)
-        except Exception:
-        # if ValueError raised, likely an operation step
-            self.equation = None
+        self.equation = None
+        self.expression = None
 
-        # elif ...
-        try:
-            self.expression = Expression(self.raw_step)
-        except Exception:
-            self.expression = None
+        # In expression mode, avoid equation-first misrouting.
+        if prefer_form != "expression":
+            try:
+                self.equation = Equation(self.raw_step)
+            except Exception:
+                self.equation = None
+
+        if prefer_form != "equation":
+            try:
+                self.expression = Expression(self.raw_step)
+            except Exception:
+                self.expression = None
 
         self.prev = prev
         self.next = next

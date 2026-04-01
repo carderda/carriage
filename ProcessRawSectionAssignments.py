@@ -90,6 +90,7 @@ future: preserve full Mathpix confidence list per line. of the form
 
 import re
 import os
+from MathLinePolicy import expand_compound_step_line
 
 #################################################################################
 #                                                                       READ FILE
@@ -275,43 +276,6 @@ def split_into_students(lines):
 
 PROBLEM_RE = re.compile(r"^\s*(\d+)[\.\)]")
 # save whatever matches (\d+)
-
-def expand_compound_step_line(line):
-    """
-    expand a single raw line into one or more step lines
-
-    input:
-        line (string)
-    output:
-        list of step lines (strings)
-
-    example:
-        "5x+7+x-9 = 6x+7-9=6x-2"
-    becomes:
-        ["5x+7+x-9 = 6x+7-9", "6x+7-9 = 6x-2"]
-
-    if the line does not contain a chained equality, return it unchanged
-    """
-    if line is None:
-        return []
-
-    raw = line.strip()
-    if not raw:
-        return []
-
-    # only expand true chained equalities; preserve inequalities like <= or >=
-    if raw.count("=") < 2 or "<=" in raw or ">=" in raw:
-        return [line]
-
-    parts = [part.strip() for part in raw.split("=")]
-    parts = [part for part in parts if part]
-    if len(parts) < 3:
-        return [line]
-
-    expanded = []
-    for i in range(len(parts) - 1):
-        expanded.append(f"{parts[i]} = {parts[i+1]}")
-    return expanded
 
 def split_into_problems(student_lines):
     """ 

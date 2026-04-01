@@ -38,6 +38,12 @@ INVARIANTS
 #   self.steps = list[Step]
 #       DLL as above via Step.prev & Step.next
 #
+#   self.problem_form: str
+#       "equation" | "expression" | None
+#
+#   self.problem_type: str
+#       "polynomial" | "linear" | None
+#
 #   self.raw_steps_with_transformation_mistakes : list[Step]
 #       steps whose transformation_to_next_step has mistake_type
 #
@@ -126,6 +132,7 @@ from ProcessedMistakes import ProcessedMistakes
 from Step import Step
 
 import re
+from MathLinePolicy import expand_compound_step_line, looks_like_expression_problem
 
 ###################################################################################
 #                                                                     CLASS PROBLEM
@@ -137,6 +144,7 @@ class Problem:
         print(f"processing problem {problem_work}")
         self.raw_work = problem_work
         self.steps = []
+        self.problem_form = self._prescan_form()
         self.build_steps()
         self.link_steps()
 
@@ -157,7 +165,7 @@ class Problem:
             T = analyzer.transformation
             step.update_transformation_to_next_step(T)
 
-        self.problem_form, self.problem_type = self.classify_problem() # CURRENTLY RETURNS NONE, NONE
+        _, self.problem_type = self.classify_problem() # type currently mostly placeholder
 
         self.raw_steps_with_transformation_mistakes = []
 
@@ -225,9 +233,19 @@ class Problem:
                     continue
                 cleaned_lines.append(p)
 
-        for step_text in cleaned_lines:
-            step = Step(step_text)
-            self.steps.append(step)
+        for line in cleaned_lines:
+            normalized_steps = expand_compound_step_line(line, self.problem_form)
+            for step_text in normalized_steps:
+                step = Step(step_text, prefer_form=self.problem_form)
+                self.steps.append(step)
+
+    def _prescan_form(self):
+        """
+        Lightweight pre-scan to set form before full Step parsing.
+        """
+        if looks_like_expression_problem(self.raw_work):
+            return "expression"
+        return None
     
     def link_steps(self):
         """
@@ -249,9 +267,12 @@ class Problem:
 
         returns:
             (form, type)
-            form ∈ {"equation", "expression", None}
-            type ∈ {"polynomial", "linear", None}
+            form ∈ {"equation" | "expression" | "function" | "system" | "geometry" | None}
+            type ∈ {"polynomial" | "linear" | "exponential" | "rational" | None}
         """
+        if self.problem_form == "expression":
+            return "expression", "unknown"
+
         return None, None
 
         if not self.steps:
