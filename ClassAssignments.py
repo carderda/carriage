@@ -73,6 +73,9 @@
 
 import re
 import os
+import logging
+
+logger = logging.getLogger(__name__)
 
 #################################################################################
 #                                                                       READ FILE
@@ -188,6 +191,7 @@ def split_into_problems(student_lines):
 #################################################################################
 #                                                                       EXECUTION
 def load_class_work(filename):
+    logger.debug("load_class_work: filename=%s", filename)
     """                                                               
     input:
       filename, a text file (latex)

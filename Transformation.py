@@ -109,11 +109,15 @@ INVARIANTS:
 ##########################################################################################
 
 from Operation import Operation
+import logging
+
+logger = logging.getLogger(__name__)
 
 class Transformation:
     # step_a, step_b Student_Step objects
     def __init__(self, step_a, step_b):
         self.step_a = step_a
+        logger.debug("Transformation init")
         self.step_b = step_b
 
         self.operation = None

@@ -133,6 +133,9 @@ from Step import Step
 
 import re
 from MathLinePolicy import expand_compound_step_line, looks_like_expression_problem
+import logging
+
+logger = logging.getLogger(__name__)
 
 ###################################################################################
 #                                                                     CLASS PROBLEM
@@ -140,8 +143,11 @@ class Problem:
 # problem_work is a list of trimmed latex strings. ["l1", "l2", "l3"]
 # instance of the class a DLL of steps
 
-    def __init__(self, problem_work):
-        print(f"processing problem {problem_work}")
+    def __init__(self, problem_work, print_flag=False):
+        self.print_flag = print_flag
+        self._configure_logger()
+        logger.debug("Problem init: %d raw lines", len(problem_work))
+        logger.info("processing problem %s", problem_work)
         self.raw_work = problem_work
         self.steps = []
         self.problem_form = self._prescan_form()
@@ -185,13 +191,16 @@ class Problem:
         #                             want MISTAKE_N+1 to not be appended to processed_mistakes
         #           (MISTAKE_N+1 is ramification of Mathpix Mistake; raw_mistakes classifies
         #           it as a "Student Mistake")
-        self.processed_mistakes = ProcessedMistakes(self.raw_steps_with_transformation_mistakes)
+        self.processed_mistakes = ProcessedMistakes(
+            self.raw_steps_with_transformation_mistakes,
+            print_flag=self.print_flag,
+        )
 
         # mistakes have been processed
 
         self.correctness = self.is_problem_correct()
 
-        print(self)
+        logger.info("%s", self)
         
     def build_steps(self):
         """
@@ -236,7 +245,7 @@ class Problem:
         for line in cleaned_lines:
             normalized_steps = expand_compound_step_line(line, self.problem_form)
             for step_text in normalized_steps:
-                step = Step(step_text, prefer_form=self.problem_form)
+                step = Step(step_text, prefer_form=self.problem_form, print_flag=self.print_flag)
                 self.steps.append(step)
 
     def _prescan_form(self):
@@ -345,4 +354,10 @@ class Problem:
         str_equation = " -> ".join(step.raw_step for step in self.steps)
 
         return f"{str_equation}"
+
+    def _configure_logger(self):
+        if self.print_flag:
+            logger.setLevel(logging.INFO)
+        else:
+            logger.setLevel(logging.CRITICAL + 1)
     

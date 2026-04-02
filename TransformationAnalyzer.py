@@ -97,6 +97,9 @@ from sympy import simplify
 import Transformation
 
 from Operation import Operation
+import logging
+
+logger = logging.getLogger(__name__)
 
 # class TransformationAnalyzer:
 
@@ -104,6 +107,7 @@ class EquationTransformationAnalyzer:
 # self.step_a, self.step_b both STUDENT_STEP objects
     def __init__(self, step_a, step_b):
         self.step_a = step_a
+        logger.debug("EquationTransformationAnalyzer init")
         self.step_b = step_b
 
         self.eq_a = step_a.equation

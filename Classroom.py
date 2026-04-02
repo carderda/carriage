@@ -2,6 +2,9 @@
 
 from StudentAssignment import StudentAssignment
 from Student import Student
+import logging
+
+logger = logging.getLogger(__name__)
 
 # THE HUB
 
@@ -41,12 +44,15 @@ Aggregates
 """
 
 class Classroom:
-    def __init__(self, raw_data_class, roster, class_hour):
+    def __init__(self, raw_data_class, roster, class_hour, print_flag=False):
+        self.print_flag = print_flag
+        self._configure_logger()
 
         self.class_hour = class_hour
+        logger.debug("Classroom init: %s roster=%d submissions=%d", class_hour, len(roster), len(raw_data_class))
 
         assignment_lookup = {
-            name: StudentAssignment(name, problems)
+            name: StudentAssignment(name, problems, print_flag=self.print_flag)
             for name, problems in raw_data_class
         }
 
@@ -88,3 +94,9 @@ class Classroom:
 
     def __repr__(self):
         return self.full_report()
+
+    def _configure_logger(self):
+        if self.print_flag:
+            logger.setLevel(logging.INFO)
+        else:
+            logger.setLevel(logging.CRITICAL + 1)

@@ -91,6 +91,9 @@ future: preserve full Mathpix confidence list per line. of the form
 import re
 import os
 from MathLinePolicy import expand_compound_step_line
+import logging
+
+logger = logging.getLogger(__name__)
 
 #################################################################################
 #                                                                       READ FILE
@@ -322,6 +325,7 @@ def split_into_problems(student_lines):
 #################################################################################
 #                                                                       EXECUTION
 def load_section_work(filename):
+    logger.debug("load_section_work: filename=%s", filename)
     """                                                               
     input:
       filename, a text file (latex)

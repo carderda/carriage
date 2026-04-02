@@ -51,19 +51,30 @@ INVARIANTS:
 #       zero_form, vars, var, degree)
 #              -
 
-#   • self.equation_str (in LATEX)
-#   • self.sympy_str (in SYMPY)
-#   • self.is_valid_equation()
-#   • self.lhs || self.terms_lhs
-#   • self.rhs || self.terms_rhs
-#   • self.num_terms
-#   • self.zero_form
-#   • self.vars
-#   • self.var
-#   • self.has_zero_solutions
-#   • self.has_infnitely_many_solutions
-#   • self.has_exactly_one_solution
-#   • self.degree (either identifies pos integer or stores "not a polynomial")
+#   self.equation_str: LATEX str
+#
+#   self.sympy_str: SYMPY str
+#
+#   self.lhs | self.rhs : sympy object
+#
+#   self.terms_lhs | self.terms_rhs : list of sympy objects
+#
+#   self.num_terms: int
+#
+#   self.zero_form: sympy object
+#
+#   vars: set of sympy objects
+#  
+#   var: sympy object
+#
+#   degree: int
+#       either identifies pos integer or stores "not a polynomial"
+#
+#   self.has_zero_solutions: bool
+#
+#   self.has_infinitely_many_solutions: bool
+#
+#   self.has_exactly_one_solution: bool
 
 #
 
@@ -127,9 +138,9 @@ INVARIANTS:
 ##########################################################################################
 
 import re
-import string
+import logging
 
-from latex2sympy2 import latex2sympy, latex2latex
+from latex2sympy2 import latex2sympy
 
 from sympy import Poly
 from sympy import Eq
@@ -140,19 +151,25 @@ from sympy import expand
 
 from sympy.parsing.sympy_parser import parse_expr
 
-from datetime import datetime
+logger = logging.getLogger(__name__)
 
 ##########################################################################################
+
+
+
 
 class Equation:
 
     def __init__(self, equation_str, print_flag=False):
         self.equation_str = equation_str
+        self.print_flag = print_flag
+        self._configure_logger()
+        logger.debug("Equation init: raw=%s", equation_str)
 
         self.sympy_str = self.normalize_algebra()
         # trimmed latex converted to sympy
 
-        self.is_valid_equation()
+        self.is_valid_equation(self.sympy_str)
 
         """
         self.sympy_equation = self.parse_to_sympy()
@@ -175,7 +192,6 @@ class Equation:
         self.num_terms = len(self.terms_lhs) + len(self.terms_rhs)
 
         self.zero_form = (lhs - rhs).expand()
-
         self.vars = self.sympy_equation.free_symbols
         if not self.vars:
             raise ValueError("NO VARIABLE\n")
@@ -183,9 +199,9 @@ class Equation:
 
         try:
             self.degree = self.determine_degree()
-        except Exception as e:
+        except Exception:
             self.degree = "not a polynomial"
-            # uncomment to debug: print(f"degree error: {e})
+            logger.debug("degree error while classifying polynomial", exc_info=True)
 
 
         # hello; need to consider when to call has_zero_solutions & has_infinitely_many_solutions
@@ -194,11 +210,11 @@ class Equation:
         self.has_infinitely_many_solutions = self.has_infinitely_many_solutions()
         """
         
-        if self.degree == 1:
-            if not self.has_zero_solutions() and not self.has_infinitely_many_solutions():
-                self.has_exactly_one_solution = True
-            else:
-                self.has_exactly_one_solution = False
+        self.has_exactly_one_solution = (
+            self.degree == 1
+            and not self.has_zero_solutions()
+            and not self.has_infinitely_many_solutions()
+        )
 
         # if a line raises an error message for any of the above,
         # it may be because it's an operation (or may be genuine mistake);
@@ -209,15 +225,33 @@ class Equation:
 
     # hello need to consider cases beyond 3x -> 3*x
     def normalize_algebra(self):
-        # trimmed latex to sympy
-        # 3x -> 3*x
-        expr = self.equation_str
-        expr = re.sub(r'(\d)([a-zA-Z])', r'\1*\2', expr)
-        return expr
+        """
+        Convert an equation string into a sympy-parsable "left=right" string.
+        Falls back to lightweight regex normalization when latex conversion fails.
+        """
+        expr = self.equation_str.strip()
 
-    def is_valid_equation(self):
+        # Fallback path for already-near-sympy inputs (e.g., "3x+1=7")
+        fallback_expr = re.sub(r'(\d)([a-zA-Z])', r'\1*\2', expr)
+
+        if "=" not in expr:
+            return fallback_expr
+
+        left_raw, right_raw = expr.split("=", 1)
+        try:
+            left_sym = latex2sympy(left_raw)
+            right_sym = latex2sympy(right_raw)
+            return f"{left_sym}={right_sym}"
+        except Exception:
+            logger.debug("latex2sympy failed in normalize_algebra; using fallback", exc_info=True)
+            left_fb = re.sub(r'(\d)([a-zA-Z])', r'\1*\2', left_raw)
+            right_fb = re.sub(r'(\d)([a-zA-Z])', r'\1*\2', right_raw)
+            return f"{left_fb}={right_fb}"
+
+    def is_valid_equation(self, equation_text=None):
+        equation_text = self.equation_str if equation_text is None else equation_text
         counter = 0
-        for char in self.equation_str:
+        for char in equation_text:
             if char == "=":
                 counter += 1
         if counter == 0:
@@ -254,10 +288,10 @@ class Equation:
                 return False
         return expand(self.zero_form / other.zero_form).is_constant()
 
-
     # idea: force student to write 'goal', as in "solve for x" or "convert to slope-intercept form"
     #     essentially just asking student to restate the problem which aligns with best practices
     # ^ could do this via cluster analysis
+    # ^ going to implement via teacher rubric
 
 
     def identify_variable_to_solve_for(self):
@@ -301,3 +335,13 @@ class Equation:
         
     def __str__(self):
         return f"{self.equation_str}"
+
+    def _debug(self, message):
+        if self.print_flag:
+            print(message)
+
+    def _configure_logger(self):
+        if self.print_flag:
+            logger.setLevel(logging.INFO)
+        else:
+            logger.setLevel(logging.CRITICAL + 1)

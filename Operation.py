@@ -1,3 +1,6 @@
+import logging
+
+logger = logging.getLogger(__name__)
 # CARGO_GG Operation
 
 """
@@ -97,6 +100,7 @@ INVARIANTS
 class Operation:
     def __init__(self, type, value, side):
         self.type = type        # "add_term", "multiply", "divide"
+        logger.debug("Operation init: type=%s side=%s", type, side)
                                 # invalid types:
                                 #   "move_term"
         self.value = value      # sympy expression

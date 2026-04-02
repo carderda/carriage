@@ -84,6 +84,9 @@ StudentAssignment takes in name (str) & raw_problems (parsed by ProcessRawSectio
 ##########################################################################################
 
 from Problem import Problem
+import logging
+
+logger = logging.getLogger(__name__)
 
 ##########################################################################################
 
@@ -101,11 +104,14 @@ class StudentAssignment:
     Problem a problem object; see Problem.py
     """
 
-    def __init__(self, name, raw_problems):
-        print(f"processing student {name}")
+    def __init__(self, name, raw_problems, print_flag=False):
+        self.print_flag = print_flag
+        self._configure_logger()
+        logger.debug("StudentAssignment init: student=%s problems=%d", name, len(raw_problems))
+        logger.info("processing student %s", name)
         self.name = name
         self.problems = [
-            (_, Problem(problem_work))
+            (_, Problem(problem_work, print_flag=self.print_flag))
             for _, problem_work in raw_problems
             # make sure you have something to ensure blank (skipped) problems have problem_work = empty so that later they can get score of 0
         ]
@@ -190,3 +196,9 @@ class StudentAssignment:
         for num, problem in self.problems:
             lines.append(f"  Problem {num}: {problem}")
         return "\n".join(lines)
+
+    def _configure_logger(self):
+        if self.print_flag:
+            logger.setLevel(logging.INFO)
+        else:
+            logger.setLevel(logging.CRITICAL + 1)

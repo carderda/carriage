@@ -116,10 +116,16 @@ import openpyxl.cell.cell
 from openpyxl.styles import Alignment
 import os
 from Classroom import Classroom
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class ExcelReport:
-    def __init__(self, classroom, section_name, assignment_type, assignment_number):
+    def __init__(self, classroom, section_name, assignment_type, assignment_number, print_flag=False):
+        self.print_flag = print_flag
+        self._configure_logger()
+        logger.debug("ExcelReport init: section=%s type=%s number=%s", section_name, assignment_type, assignment_number)
         # classroom: a Classroom object
         # section_name: str, e.g. "1st_Hour"
         # assignment_type: str, "HW", "ICW", or "EXAM"
@@ -239,3 +245,9 @@ class ExcelReport:
     def save(self, output_dir="outputs/"):
         filename = f"{output_dir}{self.section_name}_{self.assignment_type}.xlsx"
         self.wb.save(filename)
+
+    def _configure_logger(self):
+        if self.print_flag:
+            logger.setLevel(logging.INFO)
+        else:
+            logger.setLevel(logging.CRITICAL + 1)

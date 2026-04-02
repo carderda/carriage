@@ -123,12 +123,26 @@ from Expression import Expression
 import Transformation
 
 import re
+import logging
+
+logger = logging.getLogger(__name__)
 
 #################################################################################
 
 class Step: 
-    def __init__(self, trimmed_latex_step, prev=None, next=None, transformation_to_next_step=None, prefer_form=None):
+    def __init__(
+        self,
+        trimmed_latex_step,
+        prev=None,
+        next=None,
+        transformation_to_next_step=None,
+        prefer_form=None,
+        print_flag=False,
+    ):
+        self.print_flag = print_flag
+        self._configure_logger()
         self.raw_step = trimmed_latex_step
+        logger.debug("Step init: raw_step=%s prefer_form=%s", trimmed_latex_step, prefer_form)
 
         self.equation = None
         self.expression = None
@@ -136,13 +150,13 @@ class Step:
         # In expression mode, avoid equation-first misrouting.
         if prefer_form != "expression":
             try:
-                self.equation = Equation(self.raw_step)
+                self.equation = Equation(self.raw_step, print_flag=self.print_flag)
             except Exception:
                 self.equation = None
 
         if prefer_form != "equation":
             try:
-                self.expression = Expression(self.raw_step)
+                self.expression = Expression(self.raw_step, print_flag=self.print_flag)
             except Exception:
                 self.expression = None
 
@@ -183,4 +197,9 @@ class Step:
             t_summary = None
 
         return f"\nNode:(step: {self.raw_step}, prev: {prev}, next: {next}, T: {t_summary})"
-    
+
+    def _configure_logger(self):
+        if self.print_flag:
+            logger.setLevel(logging.INFO)
+        else:
+            logger.setLevel(logging.CRITICAL + 1)

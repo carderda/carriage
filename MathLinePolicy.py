@@ -1,7 +1,11 @@
 import re
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 def expand_compound_step_line(line, problem_form=None):
+    logger.debug("expand_compound_step_line: form=%s", problem_form)
     """
     shared line normalization policy used by both ProcessRawSectionAssignments and Problem
 

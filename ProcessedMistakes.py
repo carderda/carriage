@@ -1,13 +1,19 @@
+import logging
+
+logger = logging.getLogger(__name__)
 # CARGO_GG ProcessedMistakes.py
 
 
 class ProcessedMistakes:
     # raw_mistakes a list of Step objects 
     # Steps with transformation_to_next_step identified as erroneous)
-    def __init__(self, raw_mistakes):
+    def __init__(self, raw_mistakes, print_flag=False):
+        self.print_flag = print_flag
+        self._configure_logger()
         self.raw_mistakes = raw_mistakes
+        logger.debug("ProcessedMistakes init: raw_count=%d", len(raw_mistakes))
         self.processed_mistakes = self.process(raw_mistakes)
-        print(self)
+        logger.info("%s", self)
 
     def process(self, raw_mistakes):
         # remove Mathpix mistake, Mathpix ramification mistake
@@ -59,3 +65,9 @@ class ProcessedMistakes:
             raw = getattr(step, "raw_step", None)
             summaries.append(raw if raw is not None else "Unknown mistake")
         return summaries
+
+    def _configure_logger(self):
+        if self.print_flag:
+            logger.setLevel(logging.INFO)
+        else:
+            logger.setLevel(logging.CRITICAL + 1)

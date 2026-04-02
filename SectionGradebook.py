@@ -71,12 +71,18 @@ import ProcessRawSectionAssignments
 from Classroom import Classroom
 from ExcelReport import ExcelReport
 import re
+import logging
+
+logger = logging.getLogger(__name__)
 
 SECTION_FILE = "data/algI_raw.txt"
 SECTION_ROSTER = "data/algI_roster.txt"
 
 class SectionGradebook:
-    def __init__(self, filename=SECTION_FILE):
+    def __init__(self, filename=SECTION_FILE, print_flag=False):
+        self.print_flag = print_flag
+        self._configure_logger()
+        logger.debug("SectionGradebook init: filename=%s", filename)
         try:
             raw_section_data, assignment_type, assignment_number = ProcessRawSectionAssignments.load_section_work(filename)
             roster = ProcessRawSectionAssignments.load_roster(SECTION_ROSTER)
@@ -94,14 +100,19 @@ class SectionGradebook:
             """
             
         except ValueError as e:
-            print(f"could not load file {e}")
-            print("ensure file starts with 'HW #, ICW #, or EXAM #'")
+            logger.info("could not load file %s", e)
+            logger.info("ensure file starts with 'HW #, ICW #, or EXAM #'")
             return
         self.assignment_type = assignment_type
         self.assignment_number = assignment_number
         
         self.classrooms = {
-            class_hour: Classroom(raw_data, roster.get(class_hour, []), class_hour)
+            class_hour: Classroom(
+                raw_data,
+                roster.get(class_hour, []),
+                class_hour,
+                print_flag=self.print_flag,
+            )
             for class_hour, raw_data in raw_section_data.items()
         }
 
@@ -111,7 +122,8 @@ class SectionGradebook:
         # this will help in naming the file; see ExcelReport
         for class_hour, classroom in self.classrooms.items():
             report = ExcelReport(classroom, class_hour, 
-                                 self.assignment_type, self.assignment_number)
+                                 self.assignment_type, self.assignment_number,
+                                 print_flag=self.print_flag)
             report.build()
             report.save()
             # generate ExcelReport for each section
@@ -121,3 +133,9 @@ class SectionGradebook:
         for class_hour, classroom in self.classrooms.items():
             lines.append(f"{class_hour}: {len(classroom.students)} students")
         return "\n".join(lines)
+
+    def _configure_logger(self):
+        if self.print_flag:
+            logger.setLevel(logging.INFO)
+        else:
+            logger.setLevel(logging.CRITICAL + 1)
