@@ -7,7 +7,6 @@ logging.basicConfig(level=logging.INFO)
 
 logger = logging.getLogger(__name__)
 PRINT_FLAG = True
-
 # set PRINT_FLAG=False to silence logger.info messages from domain classes.
 
 start = time.time()

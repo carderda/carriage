@@ -7,76 +7,55 @@ Feb 4th, 2026 <- happy birthday CargoGetGraded ! :)
 """
 
 """
-ROLE: Represents a mathematical equation parsed from trimmed LaTeX and exposes symbolic 
-structure & algebraic properties (lhs, rhs, terms, variables, degree, equivalence).
+ROLE: Represents one equation parsed from a trimmed string: normalize implicit multiplication,
+split on '=', build SymPy lhs/rhs and Eq, then expose symbolic structure for Step / analysis.
 
-ATTRIBUTES:
-Intrinsic
-    equation_str (LATEX)
-    sympy_str (SYMPY)
-    lhs | rhs
-Derived
-    terms_lhs | terms_rhs
-    num_terms
-    zero_form
-    vars | var
-    degree (either identifies pos integer or stores "not a polynomial")
-    has_zero_solutions (bool)
-    has_infinitely_many_solutions (bool)
-    has_exactly_one_solution (bool)
+ATTRIBUTES (as implemented in __init__):
+    print_flag : bool
+    equation_str : str          # original trimmed input
+    equation_sympy_str : str    # after normalize_algebra() (implicit * inserted; still "lhs=rhs")
+    sympy_equation : Eq         # SymPy Eq(lhs, rhs)
+    lhs, rhs : Expr
+    terms_lhs, terms_rhs : list # as_ordered_terms() on each side
+    num_terms : int             # len(terms_lhs) + len(terms_rhs)
+    zero_form : Expr            # (lhs - rhs).expand()
+    vars : set                  # sympy_equation.free_symbols (non-empty or __init__ raises)
+    var : Symbol                # variable chosen by identify_variable_to_solve_for()
+    degree : int | str          # Poly(zero_form, var).degree() or "not a polynomial"
+    has_exactly_one_solution : bool   # only set when degree == 1; see note below
 
-METHODS:
-    normalize_algebra  |  is_valid_equation |  determine_degree  |  
-    has_zero_solutions | has_infinitely_many_solutions |
-    is_equivalent_to  |  identify_variable_to_solve_for  | 
-    solve_for_variable  |  is_solved_for_variable
+METHODS (callers invoke these; they are not mirrored as same-named instance attributes):
+    normalize_algebra | is_valid_equation | determine_degree
+    has_zero_solutions | has_infinitely_many_solutions   # booleans from zero_form
+    is_equivalent_to | identify_variable_to_solve_for | solve_for_variable | is_solved_for_variable
 
-NOT DIRECT ATTRIBUTES:
+NOT YET ATTRIBUTES (listed in older commentary; compute via methods if needed):
+    has_zero_solutions, has_infinitely_many_solutions as cached self.* flags — optional optimization
 
-INVARIANTS:
-    num_terms >= 2
-    zero form : (lhs - rhs).expand
-    degree >= 0
+NOTE: If degree != 1, has_exactly_one_solution is never assigned in current code; treat as a gap or
+initialize defaults in __init__.
 
+INVARIANTS (intended):
+    single '=' in equation_str after validation
+    zero_form == (lhs - rhs).expand()
+    vars non-empty for a valid Equation used as a step (raises NO VARIABLE otherwise)
 """
 
 
 ##########################################################################################
 #                                                                           DATA STRUCTURES
-# instance of Equation class of the form:
-#       
-#              -
-#       Equation
-#       (equation_str, sympy_str, lhs, rhs, terms_lhs, terms_rhs, num_terms,
-#       zero_form, vars, var, degree)
-#              -
-
-#   self.equation_str: LATEX str
+# instance of Equation class (core fields after __init__):
 #
-#   self.sympy_str: SYMPY str
+#   print_flag
+#   equation_str, equation_sympy_str
+#   sympy_equation, lhs, rhs
+#   terms_lhs, terms_rhs, num_terms
+#   zero_form, vars, var
+#   degree
+#   has_exactly_one_solution   (only when degree == 1 in current code)
 #
-#   self.lhs | self.rhs : sympy object
-#
-#   self.terms_lhs | self.terms_rhs : list of sympy objects
-#
-#   self.num_terms: int
-#
-#   self.zero_form: sympy object
-#
-#   vars: set of sympy objects
-#  
-#   var: sympy object
-#
-#   degree: int
-#       either identifies pos integer or stores "not a polynomial"
-#
-#   self.has_zero_solutions: bool
-#
-#   self.has_infinitely_many_solutions: bool
-#
-#   self.has_exactly_one_solution: bool
-
-#
+#   Predicate logic is on methods has_zero_solutions() and has_infinitely_many_solutions(),
+#   not stored as self.has_zero_solutions unless you add that assignment.
 
 #                                                                                   VISUAL
 # Domain Primitive
@@ -87,9 +66,8 @@ INVARIANTS:
 
 
 
-# output: (equation_str, sympy_str, lhs, rhs, terms_lhs, terms_rhs, num_terms,
-#       zero_form, vars, var, degree, has_zero_solutions, 
-#       has_infinitely_many_solutions, has_exactly_one_solution)
+# output: Equation with sympy_equation, lhs, rhs, terms_*, zero_form, vars, var, degree,
+#         and optionally has_exactly_one_solution for linear case
 
 
 #                                                                            Equation OWNS
@@ -126,19 +104,19 @@ INVARIANTS:
 
 #                                                                              ASSUMPTIONS
 # • equation_str well trimmed
-# • correclty identified as equation, rather than expression
+# • correctly identified as equation, rather than expression
 #       • consider Mathpix missing eqals sign
 # 
 
 #                                                                               INVARIANTS
-# num_terms >= 2
-# zero form : (lhs - rhs).expand
-# degree >= 0
+# single '=', vars non-empty for step-worthy equations
+# zero_form == (lhs - rhs).expand
+# degree is int or "not a polynomial"
 
 ##########################################################################################
 
 import re
-import logging
+import string
 
 from latex2sympy2 import latex2sympy
 
@@ -151,32 +129,34 @@ from sympy import expand
 
 from sympy.parsing.sympy_parser import parse_expr
 
+from datetime import datetime
+
+import logging
 logger = logging.getLogger(__name__)
 
 ##########################################################################################
 
-
-
-
 class Equation:
 
     def __init__(self, equation_str, print_flag=False):
-        self.equation_str = equation_str
         self.print_flag = print_flag
         self._configure_logger()
+
+        self.equation_str = equation_str.strip()
+
         logger.debug("Equation init: raw=%s", equation_str)
 
-        self.sympy_str = self.normalize_algebra()
+        self.equation_sympy_str = self.normalize_algebra()
         # trimmed latex converted to sympy
 
-        self.is_valid_equation(self.sympy_str)
+        self.is_valid_equation()
 
         """
         self.sympy_equation = self.parse_to_sympy()
         print(self.sympy_equation)
         """
 
-        left, right = self.sympy_str.split("=")
+        left, right = self.equation_sympy_str.split("=")
 
         lhs = parse_expr(left)
         rhs = parse_expr(right)
@@ -193,15 +173,17 @@ class Equation:
 
         self.zero_form = (lhs - rhs).expand()
         self.vars = self.sympy_equation.free_symbols
+        logger.debug("vars: %s", self.vars)
         if not self.vars:
             raise ValueError("NO VARIABLE\n")
         self.var = self.identify_variable_to_solve_for()
+        logger.debug("solve var: %s (%s)", self.var, type(self.var).__name__)
 
         try:
             self.degree = self.determine_degree()
-        except Exception:
+        except Exception as e:
             self.degree = "not a polynomial"
-            logger.debug("degree error while classifying polynomial", exc_info=True)
+            # uncomment to debug: print(f"degree error: {e})
 
 
         # hello; need to consider when to call has_zero_solutions & has_infinitely_many_solutions
@@ -210,11 +192,11 @@ class Equation:
         self.has_infinitely_many_solutions = self.has_infinitely_many_solutions()
         """
         
-        self.has_exactly_one_solution = (
-            self.degree == 1
-            and not self.has_zero_solutions()
-            and not self.has_infinitely_many_solutions()
-        )
+        if self.degree == 1:
+            if not self.has_zero_solutions() and not self.has_infinitely_many_solutions():
+                self.has_exactly_one_solution = True
+            else:
+                self.has_exactly_one_solution = False
 
         # if a line raises an error message for any of the above,
         # it may be because it's an operation (or may be genuine mistake);
@@ -225,33 +207,15 @@ class Equation:
 
     # hello need to consider cases beyond 3x -> 3*x
     def normalize_algebra(self):
-        """
-        Convert an equation string into a sympy-parsable "left=right" string.
-        Falls back to lightweight regex normalization when latex conversion fails.
-        """
-        expr = self.equation_str.strip()
+        # trimmed latex to sympy
+        # 3x -> 3*x
+        expr = self.equation_str
+        expr = re.sub(r'(\d)([a-zA-Z])', r'\1*\2', expr)
+        return expr
 
-        # Fallback path for already-near-sympy inputs (e.g., "3x+1=7")
-        fallback_expr = re.sub(r'(\d)([a-zA-Z])', r'\1*\2', expr)
-
-        if "=" not in expr:
-            return fallback_expr
-
-        left_raw, right_raw = expr.split("=", 1)
-        try:
-            left_sym = latex2sympy(left_raw)
-            right_sym = latex2sympy(right_raw)
-            return f"{left_sym}={right_sym}"
-        except Exception:
-            logger.debug("latex2sympy failed in normalize_algebra; using fallback", exc_info=True)
-            left_fb = re.sub(r'(\d)([a-zA-Z])', r'\1*\2', left_raw)
-            right_fb = re.sub(r'(\d)([a-zA-Z])', r'\1*\2', right_raw)
-            return f"{left_fb}={right_fb}"
-
-    def is_valid_equation(self, equation_text=None):
-        equation_text = self.equation_str if equation_text is None else equation_text
+    def is_valid_equation(self):
         counter = 0
-        for char in equation_text:
+        for char in self.equation_str:
             if char == "=":
                 counter += 1
         if counter == 0:
@@ -288,10 +252,10 @@ class Equation:
                 return False
         return expand(self.zero_form / other.zero_form).is_constant()
 
+
     # idea: force student to write 'goal', as in "solve for x" or "convert to slope-intercept form"
     #     essentially just asking student to restate the problem which aligns with best practices
     # ^ could do this via cluster analysis
-    # ^ going to implement via teacher rubric
 
 
     def identify_variable_to_solve_for(self):
@@ -335,11 +299,7 @@ class Equation:
         
     def __str__(self):
         return f"{self.equation_str}"
-
-    def _debug(self, message):
-        if self.print_flag:
-            print(message)
-
+    
     def _configure_logger(self):
         if self.print_flag:
             logger.setLevel(logging.INFO)
