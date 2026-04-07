@@ -10,52 +10,74 @@ Feb 4th, 2026 <- happy birthday CargoGetGraded ! :)
 ROLE: Represents one equation parsed from a trimmed string: normalize implicit multiplication,
 split on '=', build SymPy lhs/rhs and Eq, then expose symbolic structure for Step / analysis.
 
-ATTRIBUTES (as implemented in __init__):
-    print_flag : bool
-    equation_str : str          # original trimmed input
-    equation_sympy_str : str    # after normalize_algebra() (implicit * inserted; still "lhs=rhs")
-    sympy_equation : Eq         # SymPy Eq(lhs, rhs)
-    lhs, rhs : Expr
-    terms_lhs, terms_rhs : list # as_ordered_terms() on each side
-    num_terms : int             # len(terms_lhs) + len(terms_rhs)
-    zero_form : Expr            # (lhs - rhs).expand()
-    vars : set                  # sympy_equation.free_symbols (non-empty or __init__ raises)
-    var : Symbol                # variable chosen by identify_variable_to_solve_for()
-    degree : int | str          # Poly(zero_form, var).degree() or "not a polynomial"
-    has_exactly_one_solution : bool   # only set when degree == 1; see note below
+ATTRIBUTES:
+Intrinsic
+    print_flag
+    equation_str (LATEX)
+    equation_sympy_str (SYMPY)
+    lhs | rhs
+Derived
+    terms_lhs | terms_rhs
+    num_terms
+    zero_form
+    vars | var
+    degree (either identifies pos integer or stores "not a polynomial")
+    has_zero_solutions (bool)
+    has_infinitely_many_solutions (bool)
+    has_exactly_one_solution (bool)
 
-METHODS (callers invoke these; they are not mirrored as same-named instance attributes):
-    normalize_algebra | is_valid_equation | determine_degree
-    has_zero_solutions | has_infinitely_many_solutions   # booleans from zero_form
-    is_equivalent_to | identify_variable_to_solve_for | solve_for_variable | is_solved_for_variable
+METHODS:
+    normalize_algebra  |  is_valid_equation |  determine_degree  |  
+    determine_has_zero_solutions | determine_has_infinitely_many_solutions |
+    is_equivalent_to  |  identify_variable_to_solve_for  | 
+    solve_for_variable  |  determine_is_solved_for_variable
 
-NOT YET ATTRIBUTES (listed in older commentary; compute via methods if needed):
-    has_zero_solutions, has_infinitely_many_solutions as cached self.* flags — optional optimization
+NOT DIRECT ATTRIBUTES:
 
-NOTE: If degree != 1, has_exactly_one_solution is never assigned in current code; treat as a gap or
-initialize defaults in __init__.
+INVARIANTS:
+    num_terms >= 2
+    zero form == (lhs - rhs).expand
+    single "=" in equation_str after validation
+    degree >= 0
 
-INVARIANTS (intended):
-    single '=' in equation_str after validation
-    zero_form == (lhs - rhs).expand()
-    vars non-empty for a valid Equation used as a step (raises NO VARIABLE otherwise)
 """
 
 
 ##########################################################################################
 #                                                                           DATA STRUCTURES
-# instance of Equation class (core fields after __init__):
+# instance of Equation class of the form:
+#       
+#              -
+#       Equation
+#       (equation_str, equation_sympy_str, lhs, rhs, terms_lhs, terms_rhs, num_terms,
+#       zero_form, vars, var, degree, has_zero_solutions, 
+#       has_infinitely_many_solutions, has_exactly_one_solution)
+#              -
+
+#   self.equation_str: LATEX str
 #
-#   print_flag
-#   equation_str, equation_sympy_str
-#   sympy_equation, lhs, rhs
-#   terms_lhs, terms_rhs, num_terms
-#   zero_form, vars, var
-#   degree
-#   has_exactly_one_solution   (only when degree == 1 in current code)
+#   self.equation_sympy_str: SYMPY str
 #
-#   Predicate logic is on methods has_zero_solutions() and has_infinitely_many_solutions(),
-#   not stored as self.has_zero_solutions unless you add that assignment.
+#   self.lhs | self.rhs : sympy object
+#
+#   self.terms_lhs | self.terms_rhs : list of sympy objects
+#
+#   self.num_terms: int
+#
+#   self.zero_form: sympy object
+#
+#   vars: set of sympy objects
+#  
+#   var: sympy object
+#
+#   degree: int
+#       either identifies pos integer or stores "not a polynomial"
+#
+#   self.has_zero_solutions: bool
+#
+#   self.has_infinitely_many_solutions: bool
+#
+#   self.has_exactly_one_solution: bool
 
 #                                                                                   VISUAL
 # Domain Primitive
@@ -66,8 +88,9 @@ INVARIANTS (intended):
 
 
 
-# output: Equation with sympy_equation, lhs, rhs, terms_*, zero_form, vars, var, degree,
-#         and optionally has_exactly_one_solution for linear case
+# output: (equation_str, equation_sympy_str, lhs, rhs, terms_lhs, terms_rhs, num_terms,
+#       zero_form, vars, var, degree, has_zero_solutions, 
+#       has_infinitely_many_solutions, has_exactly_one_solution)
 
 
 #                                                                            Equation OWNS
@@ -109,9 +132,10 @@ INVARIANTS (intended):
 # 
 
 #                                                                               INVARIANTS
-# single '=', vars non-empty for step-worthy equations
-# zero_form == (lhs - rhs).expand
-# degree is int or "not a polynomial"
+# num_terms >= 2
+# zero form == (lhs - rhs).expand
+# single "=" in equation_str after validation
+# degree >= 0
 
 ##########################################################################################
 
@@ -186,17 +210,19 @@ class Equation:
             # uncomment to debug: print(f"degree error: {e})
 
 
-        # hello; need to consider when to call has_zero_solutions & has_infinitely_many_solutions
-        """
-        self.has_zero_solutions = self.has_zero_solutions()
-        self.has_infinitely_many_solutions = self.has_infinitely_many_solutions()
-        """
+        # hello; need to consider when to call determine_has_zero_solutions & determine_has_infinitely_many_solutions
+        
+        self.has_zero_solutions = self.determine_has_zero_solutions()
+        self.has_infinitely_many_solutions = self.determine_has_infinitely_many_solutions()
+        
         
         if self.degree == 1:
-            if not self.has_zero_solutions() and not self.has_infinitely_many_solutions():
+            if not self.has_zero_solutions and not self.has_infinitely_many_solutions:
                 self.has_exactly_one_solution = True
             else:
                 self.has_exactly_one_solution = False
+
+        self.is_solved_for_variable = self.determine_if_solved_for_variable(self.var)
 
         # if a line raises an error message for any of the above,
         # it may be because it's an operation (or may be genuine mistake);
@@ -227,15 +253,28 @@ class Equation:
         # doesn't work bc it doens't know what variable to check for
         poly = Poly(self.zero_form, self.var)
         return poly.degree()
+
+    def is_polynomial(self):
+        """
+        returns True iff zero_form is a polynomial in the equation variables
+        """
+        try:
+            vars_sorted = sorted(self.vars, key=lambda s: str(s))
+            if not vars_sorted:
+                return False
+            Poly(self.zero_form, *vars_sorted)
+            return True
+        except Exception:
+            return False
     
-    def has_infinitely_many_solutions(self):
+    def determine_has_infinitely_many_solutions(self):
     # returns True or False
         if self.zero_form == 0:
             return True
         else:
             return False
         
-    def has_zero_solutions(self):
+    def determine_has_zero_solutions(self):
     # returns True or False
         if self.zero_form.is_constant() and self.zero_form != 0:
             return True
@@ -250,7 +289,40 @@ class Equation:
                 return True
             elif other.zero_form != 0:
                 return False
-        return expand(self.zero_form / other.zero_form).is_constant()
+        if other.zero_form == 0:
+            return False
+
+        # Strong direct checks first.
+        if simplify(self.zero_form - other.zero_form) == 0:
+            return True
+        if simplify(self.zero_form + other.zero_form) == 0:
+            return True
+
+        # Ratio check can be undecidable; only trust explicit True.
+        try:
+            ratio = simplify(self.zero_form / other.zero_form)
+            if ratio.is_constant() is True:
+                return True
+        except Exception:
+            pass
+
+        # Fallback: compare solution sets for a shared variable.
+        try:
+            if self.var in other.vars:
+                var = self.var
+            elif other.var in self.vars:
+                var = other.var
+            else:
+                common = self.vars.intersection(other.vars)
+                if not common:
+                    return False
+                var = next(iter(common))
+
+            sols_a = set(solve(self.sympy_equation, var))
+            sols_b = set(solve(other.sympy_equation, var))
+            return sols_a == sols_b
+        except Exception:
+            return False
 
 
     # idea: force student to write 'goal', as in "solve for x" or "convert to slope-intercept form"
@@ -291,11 +363,12 @@ class Equation:
             return False
     """
 
-    def is_solved_for_variable(self):
+    def determine_if_solved_for_variable(self, var):
         # to check if last step is final solution, check
         # eq.lhs == x or
         # eq.rhs == x
-        pass
+        return (self.lhs == var and var not in self.rhs.free_symbols) or\
+               (self.rhs == var and var not in self.lhs.free_symbols)
         
     def __str__(self):
         return f"{self.equation_str}"

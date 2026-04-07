@@ -192,7 +192,7 @@ class TransformationMistake:
         # None if no mistake, string otherwise
 
     def classify_mistake(self):
-        # output a string: "Mathpix Mistake", "Student Mistake"
+        # output a string: "Mathpix Mistake", "Student Mistake", or None
         T = self.T
         
         if T.validity is True:
@@ -201,9 +201,11 @@ class TransformationMistake:
         a = T.step_a
         b = T.step_b
 
-        # can't classify yet if next transformation missing
+        # Terminal step: no following transformation on step_b — cannot run the
+        # two-step Mathpix propagation heuristic; classify from equation/expression
+        # state instead.
         if not b.transformation_to_next_step:
-            return "Unknown -- step_b is the last step in the problem"
+            return self._classify_terminal_invalid_transition(T, a, b)
 
         if not T.logical and not b.transformation_to_next_step.logical:
             return "Mathpix Mistake"
@@ -212,6 +214,39 @@ class TransformationMistake:
 
         # RIGHT NOW ONLY WORKS FOR UNIQUE CASE OF 3->8->3
     
+    def _classify_terminal_invalid_transition(self, T, a, b):
+        """
+        T.validity is False and step_b is the last line of the problem.
+
+        Goal:
+        - If this is a solve-for-variable chain and the last equation is in solved
+          form *and* is solution-equivalent to the previous equation, treat as no
+          graded mistake (same conclusion as a valid transition; defensive if
+          analyzer and classifier ever disagree).
+        - Otherwise count a student-side error on the final line (wrong value,
+          not solved, etc.). Mathpix vs student for terminals is left for richer
+          taxonomy later.
+        """
+        eq_a = getattr(a, "equation", None)
+        eq_b = getattr(b, "equation", None)
+
+        if eq_a is not None and eq_b is not None:
+            try:
+                var = eq_b.var
+                if eq_b.determine_if_solved_for_variable(var):
+                    if eq_a.is_equivalent_to(eq_b):
+                        return None
+                return "Student Mistake"
+            except Exception:
+                return "Student Mistake"
+
+        ex_a = getattr(a, "expression", None)
+        ex_b = getattr(b, "expression", None)
+        if ex_a is not None or ex_b is not None:
+            return "Student Mistake"
+
+        return "Student Mistake"
+
     def __str__(self):
         if self.type:
             return f"mistake between {self.a.raw_step} and {self.b.raw_step}: {self.type}"

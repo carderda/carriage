@@ -111,7 +111,14 @@ class StudentAssignment:
         logger.info("processing student %s", name)
         self.name = name
         self.problems = [
-            (_, Problem(problem_work, print_flag=self.print_flag))
+            (
+                _,
+                Problem(
+                    problem_work,
+                    problem_num=_,
+                    print_flag=self.print_flag,
+                ),
+            )
             for _, problem_work in raw_problems
             # make sure you have something to ensure blank (skipped) problems have problem_work = empty so that later they can get score of 0
         ]

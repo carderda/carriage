@@ -70,13 +70,29 @@ INVARIANTS:
 import ProcessRawSectionAssignments
 from Classroom import Classroom
 from ExcelReport import ExcelReport
+from Problem import Problem
 import re
 import logging
 
 logger = logging.getLogger(__name__)
 
-SECTION_FILE = "data/algI_raw.txt"
+SECTION_FILE = "data/algI_raw_section_assignments/algI_raw_expression.txt"
 SECTION_ROSTER = "data/algI_roster.txt"
+
+# Pilot teacher rubric: problem number -> task kind
+# task kind options:
+# - solve_for_variable
+# - simplify_expression
+# - solve_system_of_equations
+PILOT_PROBLEM_TASK_LOOKUP = {}
+
+"""
+PILOT_PROBLEM_TASK_LOOKUP = {
+    1: "solve_for_variable",
+    2: "simplify_expression",
+    3: "solve_system_of_equations",
+}
+"""
 
 class SectionGradebook:
     def __init__(self, filename=SECTION_FILE, print_flag=False):
@@ -105,7 +121,10 @@ class SectionGradebook:
             return
         self.assignment_type = assignment_type
         self.assignment_number = assignment_number
-        
+
+        # Pilot: teacher rubric selected task kind by problem number.
+        Problem.configure_task_rubric(PILOT_PROBLEM_TASK_LOOKUP)
+
         self.classrooms = {
             class_hour: Classroom(
                 raw_data,

@@ -146,7 +146,6 @@ class Step:
 
         self.equation = None
         self.expression = None
-
         # In expression mode, avoid equation-first misrouting.
         if prefer_form != "expression":
             try:
@@ -197,6 +196,10 @@ class Step:
             t_summary = None
 
         return f"\nNode:(step: {self.raw_step}, prev: {prev}, next: {next}, T: {t_summary})"
+
+    @property
+    def math_object(self):
+        return self.equation or self.expression
 
     def _configure_logger(self):
         if self.print_flag:

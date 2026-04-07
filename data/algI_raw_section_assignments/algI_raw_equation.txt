@@ -4,97 +4,121 @@ Name: Alex Algebra
 1.
 $$
 \begin{array}{r}
-8=-x+6 \\
-x+2=0 \\
-x=-2 \\
+3x+9=24 \\
+3x=15 \\
+x=5
 \end{array}
 $$
 2.
 $$
 \begin{array}{r}
-2x - 6 = 3x + 9 \\
-+6 +6 \\
-2x = 3x + 15 \\
-x = 42 \\
--1x = 15 \\
-x = -15
+7-2x=15 \\
+-7 \\
+-2x=8 \\
+x=-4
 \end{array}
 $$
 
-HW 1
 Class: 1st Hour
 Name: Bob Binomial
 1.
 $$
 \begin{array}{r}
-8=-x+6 \\
-x-2=0 \\
-x=2 \\
+3x+9=24 \\
+3x=24-9 \\
+3x=15 \\
+x=5
 \end{array}
 $$
 2.
 $$
 \begin{array}{r}
-2x - 6 = 3x + 9 \\
-+6 +6 \\
-2x = 3x + 15 \\
--x = 15 \\
-x = 15 \\
+7-2x=15 \\
+-7 \\
+-2x=8 \\
+x=4
 \end{array}
 $$
 
-HW 1
 Class: 1st Hour
 Name: Carol Calculus
+1.
+$$
 \begin{array}{r}
-x=0
+3x+9=24 \\
+3x=14 \\
+x=\frac{14}{3}
 \end{array}
 $$
 2.
 $$
 \begin{array}{r}
-x=0
+7-2x=15 \\
+-7 \\
+-2x=8 \\
+x=-4
 \end{array}
 $$
 
-HW 1
 Class: 5th Hour
 Name: Amanda Arithmetic
+1.
+$$
 \begin{array}{r}
-x=0
+3x+9=24 \\
+-9 \\
+3x=15 \\
+x=5
 \end{array}
 $$
 2.
 $$
 \begin{array}{r}
-x=0
+7-2x=15 \\
+7=15+2x \\
+-15 \\
+-8=2x \\
+x=-4
 \end{array}
 $$
 
-HW 1
 Class: 5th Hour
 Name: Billie Bijection
+1.
+$$
 \begin{array}{r}
-x=0
+3x+9=24 \\
+3x=15 \\
+x=5
 \end{array}
 $$
 2.
 $$
 \begin{array}{r}
-x=0
+7-2x=15 \\
+-7 \\
+-2x=8 \\
+x=-8
 \end{array}
 $$
 
-HW 1
 Class: 7th Hour
 Name: Andy AlJabr
+1.
+$$
 \begin{array}{r}
-x=0
+3x+9=24 \\
+6x+18=48 \\
+6x=30 \\
+x=5
 \end{array}
 $$
 2.
 $$
 \begin{array}{r}
-x=0
+7-2x=15 \\
+-7 \\
+-2x=8 \\
+x=-4
 \end{array}
 $$

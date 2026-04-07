@@ -17,27 +17,35 @@ Classroom
  ├── [Student1, Student2, ...]
  │      ├── name
  │      ├── [StudentAssignment1, StudentAssignment2, ...]
- │      │       └── [Problem1, Problem2, ...]
- │      │               ├── [Step1, Step2, ...]
- │      │               │     ├── MathObject (Equation | Expression)                
- │      │               │     └── Transformation
+ │      │       └── [Problem1, Problem2, ...]        ← problem_num selects rubric (task kind)
+ │      │               ├── MathTask (on Problem)
+ │      │               │     solve_for_variable | simplify_expression | solve_system_of_equations
+ │      │               ├── [Step1, Step2, ...]      ← each line: Equation *or* Expression
+ │      │               │     ├── Equation  (solve / system tracks — one eq per step)
+ │      │               │     ├── Expression (simplify)
+ │      │               │     └── Transformation (edge Step_{i} → Step_{i+1}; on system tasks, per track)
  │      │               │              ├── Operation
- |      │               |              └── TransformationMistake (potentially)
- │      │               └── ProcessedMistakes
- |      └── StudentExcel
+ │      │               │              └── TransformationMistake (optional)
+ │      │               ├── system_tracks (Problem; solve_system_of_equations only)
+ │      │               └── ProcessedMistakes   ← derived from mistaken Step edges
+ │      └── StudentExcel
  └── ExcelReport
- 
+
+ Supporting / analysis (not owned by Step as “the line type”)
+    SystemOfEquations  — multi-line system snapshot / transition helpers
+    EquationTransitionResult — normalized equation-edge facts for higher layers
 
  Domain primitives
     Equation
     Expression
     Operation
 
-Domain structures
+ Domain structures
     Step
     Transformation
+    MathTask
 
-Aggregates
+ Aggregates
     Problem
     StudentAssignment
     Classroom
@@ -52,7 +60,11 @@ class Classroom:
         logger.debug("Classroom init: %s roster=%d submissions=%d", class_hour, len(roster), len(raw_data_class))
 
         assignment_lookup = {
-            name: StudentAssignment(name, problems, print_flag=self.print_flag)
+            name: StudentAssignment(
+                name,
+                problems,
+                print_flag=self.print_flag,
+            )
             for name, problems in raw_data_class
         }
 

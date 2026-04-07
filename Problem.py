@@ -130,8 +130,10 @@ import Transformation
 from ProcessedMistakes import ProcessedMistakes
 
 from Step import Step
+from MathTask import build_math_task, normalize_task_kind
 
 import re
+from sympy import simplify
 from MathLinePolicy import expand_compound_step_line, looks_like_expression_problem
 import logging
 
@@ -140,36 +142,49 @@ logger = logging.getLogger(__name__)
 ###################################################################################
 #                                                                     CLASS PROBLEM
 class Problem:
+    TASK_KIND_BY_NUMBER = {}
 # problem_work is a list of trimmed latex strings. ["l1", "l2", "l3"]
 # instance of the class a DLL of steps
 
-    def __init__(self, problem_work, print_flag=False):
+    @classmethod
+    def configure_task_rubric(cls, problem_task_lookup):
+        cls.TASK_KIND_BY_NUMBER = dict(problem_task_lookup or {})
+
+    def __init__(self, problem_work, problem_num=None, task_kind=None, print_flag=False):
         self.print_flag = print_flag
         self._configure_logger()
         logger.debug("Problem init: %d raw lines", len(problem_work))
         logger.info("processing problem %s", problem_work)
         self.raw_work = problem_work
+        self.problem_num = problem_num
         self.steps = []
-        self.problem_form = self._prescan_form()
+        configured_task = None
+        if self.problem_num is not None:
+            configured_task = self.TASK_KIND_BY_NUMBER.get(self.problem_num)
+        self.task_kind = normalize_task_kind(task_kind or configured_task)
+        if self.task_kind is None:
+            # Backward-compatible inference until rubric passes explicit task kinds.
+            if self._prescan_form() == "expression":
+                self.task_kind = "simplify_expression"
+            else:
+                self.task_kind = "solve_for_variable"
+        self.math_task = build_math_task(self.task_kind)
+        self.problem_form = self.math_task.expected_form()
         self.build_steps()
         self.link_steps()
+        self.system_tracks = {}
 
         i = 0
         for step in self.steps:
             i += 1
             step.num = i
             step.transformation_to_next_step = None
-            if not step.next:
-                continue
-            
-            # skip operation steps
-            if not step.equation or not step.next.equation:
-                continue
 
-            analyzer = TransformationAnalyzer.EquationTransformationAnalyzer(step, step.next)
-            # T a Transformation object
-            T = analyzer.transformation
-            step.update_transformation_to_next_step(T)
+        if self.task_kind == "solve_system_of_equations":
+            self.system_tracks = self._build_system_tracks()
+            self._attach_track_transformations()
+        else:
+            self._attach_linear_transformations()
 
         _, self.problem_type = self.classify_problem() # type currently mostly placeholder
 
@@ -180,6 +195,7 @@ class Problem:
             T = step.transformation_to_next_step
             if T:
                 T.mistake_obj = Transformation.TransformationMistake(T)
+                T.mistake_type = T.mistake_obj.type
                 if T.mistake_type:
                     self.raw_steps_with_transformation_mistakes.append(step)
 
@@ -245,7 +261,16 @@ class Problem:
         for line in cleaned_lines:
             normalized_steps = expand_compound_step_line(line, self.problem_form)
             for step_text in normalized_steps:
-                step = Step(step_text, prefer_form=self.problem_form, print_flag=self.print_flag)
+                step = Step(
+                    step_text,
+                    prefer_form=self.problem_form,
+                    print_flag=self.print_flag,
+                )
+                # Drop operation-only work (e.g. "-7", "+6 +6") that does not parse as
+                # an equation/expression. Keeping them breaks adjacency for transforms.
+                if not step.math_object:
+                    logger.debug("discarding non-math step line: %s", step_text)
+                    continue
                 self.steps.append(step)
 
     def _prescan_form(self):
@@ -281,8 +306,8 @@ class Problem:
         """
         if self.problem_form == "expression":
             return "expression", "unknown"
-
-        return None, None
+        if self.problem_form == "system":
+            return "system", "unknown"
 
         if not self.steps:
             return None, None
@@ -308,6 +333,104 @@ class Problem:
         # future: expression branch
         return None, None
 
+    def _attach_linear_transformations(self):
+        for step in self.steps:
+            if not step.next:
+                continue
+            if not step.math_object or not step.next.math_object:
+                continue
+
+            if self.task_kind == "solve_for_variable":
+                analyzer = TransformationAnalyzer.EquationTransformationAnalyzer(step, step.next)
+            elif self.task_kind == "simplify_expression":
+                analyzer = TransformationAnalyzer.ExpressionTransformationAnalyzer(step, step.next)
+            else:
+                raise ValueError(f"Unsupported task kind: {self.task_kind}")
+
+            step.update_transformation_to_next_step(analyzer.transformation)
+
+    def _build_system_tracks(self):
+        tracks = {}
+        track_tails = {}
+        next_track_id = 1
+
+        for step in self.steps:
+            if not step.equation:
+                continue
+
+            if not track_tails:
+                track_id = next_track_id
+                next_track_id += 1
+            else:
+                track_id, best_score = self._best_system_track(step, track_tails)
+                # If nothing looks related, start a new equation track.
+                if best_score < 0:
+                    track_id = next_track_id
+                    next_track_id += 1
+
+            step.system_track_id = track_id
+            tracks.setdefault(track_id, []).append(step)
+            track_tails[track_id] = step
+
+        return tracks
+
+    def _best_system_track(self, step, track_tails):
+        best_track_id = None
+        best_score = -10**9
+
+        for track_id, tail_step in track_tails.items():
+            score = self._score_equation_similarity(step.equation, tail_step.equation)
+            if score > best_score:
+                best_score = score
+                best_track_id = track_id
+
+        return best_track_id, best_score
+
+    # determining whether a given equation is part of track A or track B
+    # hello could implement zero_form similarity idea, but then this could undermine mistake identification
+    def _score_equation_similarity(self, eq_a, eq_b):
+        score = 0
+
+        if eq_a.vars == eq_b.vars:
+            score += 3
+        elif eq_a.vars.intersection(eq_b.vars):
+            score += 1
+        else:
+            score -= 3
+
+        try:
+            if eq_a.is_equivalent_to(eq_b):
+                score += 2
+        except Exception:
+            pass
+
+        try:
+            if simplify(eq_a.lhs - eq_b.lhs) == 0:
+                score += 1
+            if simplify(eq_a.rhs - eq_b.rhs) == 0:
+                score += 1
+        except Exception:
+            pass
+
+        return score
+
+    def _attach_track_transformations(self):
+        for track_id, track_steps in self.system_tracks.items():
+            for step in track_steps:
+                step.transformation_to_next_step = None
+                step.system_track_next = None
+
+            for i in range(len(track_steps) - 1):
+                step_a = track_steps[i]
+                step_b = track_steps[i + 1]
+                step_a.system_track_next = step_b
+
+                if not step_a.equation or not step_b.equation:
+                    continue
+
+                analyzer = TransformationAnalyzer.EquationTransformationAnalyzer(step_a, step_b)
+                step_a.update_transformation_to_next_step(analyzer.transformation)
+
     # if multiple transformations happen in one step... ?
     def classify_transformation(self, step_a, step_b):
         """
@@ -324,8 +447,10 @@ class Problem:
         if step_a.equation and step_b.equation:
             return TransformationAnalyzer.EquationTransformationAnalyzer(step_a, step_b)
 
-        # if expression...
-        raise ValueError("expression")
+        if step_a.expression and step_b.expression:
+            return TransformationAnalyzer.ExpressionTransformationAnalyzer(step_a, step_b)
+
+        raise ValueError("unsupported step pairing for transformation")
 
     def is_problem_correct(self):
         """

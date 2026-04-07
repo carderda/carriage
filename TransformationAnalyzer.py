@@ -97,9 +97,23 @@ from sympy import simplify
 import Transformation
 
 from Operation import Operation
+from EquationTransitionResult import EquationTransitionResult
 import logging
 
 logger = logging.getLogger(__name__)
+
+
+class _EquationStepStub:
+    """Minimal step for Transformation / analyzer when only Equation objects exist."""
+
+    def __init__(self, equation):
+        self.equation = equation
+        self.expression = None
+        self.raw_step = str(equation) if equation is not None else ""
+        self.prev = None
+        self.next = None
+        self.transformation_to_next_step = None
+
 
 # class TransformationAnalyzer:
 
@@ -122,6 +136,12 @@ class EquationTransformationAnalyzer:
         
 
         self.update()
+        self.transition_result = EquationTransitionResult.from_equations_and_state(
+            self.eq_a,
+            self.eq_b,
+            self.transformation,
+            self.operation,
+        )
 
 #############################################################################################
 #                                                                                     ANALYZE
@@ -197,23 +217,80 @@ class EquationTransformationAnalyzer:
             T.update_desc_logic("unsupported step form")
             T.finalize_mistake()
             return
- 
+
         # goal being to update
         # T.validity = ...
         # T.logical = ...
         # T.desc_logic = ...
-            
+
         if eq_a.is_equivalent_to(eq_b):
             T.update_validity(True)
             T.update_logical(True)
             T.update_desc_logic(str(T.operation))
+            return
 
+        T.update_validity(False)
+        if T.operation:
+            T.update_logical(True)
+            T.update_desc_logic(str(T.operation))
         else:
+            T.update_logical(False)
+            T.update_desc_logic(None)
+        T.finalize_mistake()
+
+class ExpressionTransformationAnalyzer:
+    def __init__(self, step_a, step_b):
+        self.step_a = step_a
+        self.step_b = step_b
+        self.expr_a = step_a.expression
+        self.expr_b = step_b.expression
+
+        T = Transformation.Transformation(step_a, step_b)
+        T.operation = None
+        self.transformation = T
+        self.update()
+
+    def update(self):
+        T = self.transformation
+        if self.expr_a is None or self.expr_b is None:
             T.update_validity(False)
-            if T.operation:
-                T.update_logical(True)
-                T.update_desc_logic(str(T.operation))
-            else:
-                T.update_logical(False)
-                T.update_desc_logic(None)
+            T.update_logical(False)
+            T.update_desc_logic("unsupported expression step")
             T.finalize_mistake()
+            return
+
+        if self.expr_a.is_equivalent_to(self.expr_b):
+            T.update_validity(True)
+            T.update_logical(True)
+            T.update_desc_logic("equivalent expression rewrite")
+            return
+
+        T.update_validity(False)
+        T.update_logical(False)
+        T.update_desc_logic("non-equivalent expression rewrite")
+        T.finalize_mistake()
+
+
+def analyze_equation_transition(eq_a, eq_b):
+    """
+    Layer-1 API: compare two Equation domain objects without full Step parsing.
+
+    Use this from SystemOfEquations or any composite task so equation-level
+    facts stay in one place.
+    """
+    if eq_a is None or eq_b is None:
+        return EquationTransitionResult.missing_equation()
+
+    try:
+        if eq_a.is_equivalent_to(eq_b):
+            return EquationTransitionResult.equivalent_snapshot(eq_a, eq_b)
+    except Exception:
+        pass
+
+    stub_a = _EquationStepStub(eq_a)
+    stub_b = _EquationStepStub(eq_b)
+    try:
+        analyzer = EquationTransformationAnalyzer(stub_a, stub_b)
+        return analyzer.transition_result
+    except ValueError as exc:
+        return EquationTransitionResult.from_parse_error(eq_a, eq_b, str(exc).strip())

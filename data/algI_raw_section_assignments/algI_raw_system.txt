@@ -1,0 +1,152 @@
+HW 1
+Class: 1st Hour
+Name: Alex Algebra
+1.
+$$
+\begin{array}{r}
+x+y=10 \\
+x-y=2 \\
+2x=12 \\
+x=6 \\
+6+y=10 \\
+y=4
+\end{array}
+$$
+2.
+$$
+\begin{array}{r}
+2x+y=11 \\
+x-y=1 \\
+y=x-1 \\
+2x+x-1=11 \\
+3x=12 \\
+x=4 \\
+y=3
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Bob Binomial
+1.
+$$
+\begin{array}{r}
+x+y=10 \\
+x-y=2 \\
+y=10-x \\
+x-(10-x)=2 \\
+2x-10=2 \\
+x=6 \\
+y=4
+\end{array}
+$$
+2.
+$$
+\begin{array}{r}
+2x+y=11 \\
+x-y=1 \\
+2x+y=11 \\
+2x+x-1=11 \\
+3x=12 \\
+x=4 \\
+y=3
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Carol Calculus
+1.
+$$
+\begin{array}{r}
+x+y=10 \\
+x-y=2 \\
+2x=8 \\
+x=4 \\
+y=6
+\end{array}
+$$
+2.
+$$
+\begin{array}{r}
+2x+y=11 \\
+x-y=1 \\
+y=x-1 \\
+2x+x-1=11 \\
+3x=10 \\
+x=\frac{10}{3}
+\end{array}
+$$
+
+Class: 5th Hour
+Name: Amanda Arithmetic
+1.
+$$
+\begin{array}{r}
+x+y=10 \\
+x-y=2 \\
+2x=12 \\
+x=6 \\
+y=4
+\end{array}
+$$
+2.
+$$
+\begin{array}{r}
+2x+y=11 \\
+x-y=1 \\
+y=x-1 \\
+2x+x-1=11 \\
+3x=12 \\
+x=4 \\
+y=3
+\end{array}
+$$
+
+Class: 5th Hour
+Name: Billie Bijection
+1.
+$$
+\begin{array}{r}
+x+y=10 \\
+x-y=2 \\
+2x=12 \\
+x=6 \\
+y=5
+\end{array}
+$$
+2.
+$$
+\begin{array}{r}
+2x+y=11 \\
+x-y=1 \\
+y=x+1 \\
+2x+x+1=11 \\
+3x=10 \\
+x=\frac{10}{3}
+\end{array}
+$$
+
+Class: 7th Hour
+Name: Andy AlJabr
+1.
+$$
+\begin{array}{r}
+x+y=10 \\
+x-y=2 \\
+2x=12 \\
+x=6 \\
+6+y=10 \\
+y=4
+\end{array}
+$$
+2.
+$$
+\begin{array}{r}
+2x+y=11 \\
+x-y=1 \\
+y=x-1 \\
+2x+x-1=11 \\
+3x=12 \\
+x=4 \\
+y=3
+\end{array}
+$$

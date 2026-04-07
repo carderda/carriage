@@ -47,11 +47,63 @@ def expand_compound_step_line(line, problem_form=None):
     return expanded
 
 
+def _raw_work_line_is_structural_noise(s):
+    if not s:
+        return True
+    if s in ("$$", "\\[", "\\]"):
+        return True
+    if s.startswith("\\begin") or s.startswith("\\end"):
+        return True
+    if re.match(r"^(HW|ICW|Exam)\s+\d+$", s):
+        return True
+    if re.match(r"^Class:\s*", s):
+        return True
+    if re.match(r"^Name:\s*", s):
+        return True
+    if re.match(r"^\s*(\d+)[\.\)]", s) and len(s) < 8:
+        return True
+    return False
+
+
+def _raw_work_contains_equation_equals(lines):
+    """
+    True if any substantive line looks like an equation (has '=').
+    Used to distinguish vertical expression simplification (no '=') from
+    solve-for-x style work.
+    """
+    for line in lines:
+        if not line:
+            continue
+        s = line.strip()
+        if _raw_work_line_is_structural_noise(s):
+            continue
+        t = re.sub(r"\\\\\s*", "", s)
+        if "<=" in t or ">=" in t:
+            continue
+        if "=" in t:
+            return True
+    return False
+
+
+def _raw_work_contains_expression_content(lines):
+    for line in lines:
+        if not line:
+            continue
+        s = line.strip()
+        if _raw_work_line_is_structural_noise(s):
+            continue
+        t = re.sub(r"\\\\\s*", "", s)
+        if re.search(r"[0-9a-zA-Z]", t):
+            return True
+    return False
+
+
 def looks_like_expression_problem(lines):
     """
     Lightweight pre-scan heuristic:
-    if any non-empty line has a chained equality, treat as expression workflow.
-    This avoids equation-first misrouting for common simplification notation.
+    - Chained equalities on one line (a=b=c) -> expression workflow.
+    - Else, if there is math-like content but no '=' lines -> vertical
+      expression simplification (pilot canonical expression dataset).
     """
     for line in lines:
         if not line:
@@ -63,4 +115,7 @@ def looks_like_expression_problem(lines):
             continue
         if s.count("=") >= 2:
             return True
-    return False
+
+    if _raw_work_contains_equation_equals(lines):
+        return False
+    return _raw_work_contains_expression_content(lines)

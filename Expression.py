@@ -180,7 +180,11 @@ class Expression:
 
     def normalize_algebra(self):
         expr = self.expression_str
+        # Implicit multiplication (same family of fixes as Equation.normalize_algebra).
         expr = re.sub(r'(\d)([a-zA-Z])', r'\1*\2', expr)
+        expr = re.sub(r'(\d)\(', r'\1*(', expr)
+        expr = re.sub(r'\)\(', r')*(', expr)
+        expr = re.sub(r'([a-zA-Z])\(', r'\1*(', expr)
         return expr
 
     def is_valid_expression(self):
@@ -191,9 +195,12 @@ class Expression:
     def is_equivalent_to(self, other):
         if simplify(self.sympy_expression - other.sympy_expression) == 0:
             return True
-        else:
-            print(f"{self.sympy_expression} not equal to {other.sympy_expression}")
-            return False
+        logger.debug(
+            "expressions not equivalent: %s vs %s",
+            self.sympy_expression,
+            other.sympy_expression,
+        )
+        return False
 
     def determine_is_simplest_form(self, sympy_expr):
         simplest_form = simplify(sympy_expr)
