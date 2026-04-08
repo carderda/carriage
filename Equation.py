@@ -152,6 +152,7 @@ from sympy import simplify
 from sympy import expand
 
 from sympy.parsing.sympy_parser import parse_expr
+from Expression import Expression
 
 from datetime import datetime
 
@@ -181,6 +182,8 @@ class Equation:
         """
 
         left, right = self.equation_sympy_str.split("=")
+        self.left_sympy_str = left
+        self.right_sympy_str = right
 
         lhs = parse_expr(left)
         rhs = parse_expr(right)
@@ -202,6 +205,18 @@ class Equation:
             raise ValueError("NO VARIABLE\n")
         self.var = self.identify_variable_to_solve_for()
         logger.debug("solve var: %s (%s)", self.var, type(self.var).__name__)
+
+        # Embedded Expression helpers for each side.
+        # This lets equation analyzers reuse expression-level transition logic
+        # (e.g., combined like terms on lhs/rhs) without duplicating rules.
+        try:
+            self.lhs_expression = Expression(self.left_sympy_str, print_flag=self.print_flag)
+        except Exception:
+            self.lhs_expression = None
+        try:
+            self.rhs_expression = Expression(self.right_sympy_str, print_flag=self.print_flag)
+        except Exception:
+            self.rhs_expression = None
 
         try:
             self.degree = self.determine_degree()
@@ -340,6 +355,13 @@ class Equation:
 
     def solve_for_variable(self):
         return solve(self.sympy_equation, self.var)
+
+    def side_expression_pair(self):
+        """
+        Return (lhs_expression, rhs_expression) helper objects.
+        Either side can be None if expression parsing fails.
+        """
+        return self.lhs_expression, self.rhs_expression
 
     # compare:
     # set(solve(eq1, x)) == set(solve(eq2, x))

@@ -210,6 +210,31 @@ class Expression:
             print(f"{sympy_expr} not in simplest form {simplest_form}")
             return False
 
+    def raw_top_level_term_count(self):
+        """
+        Count top-level additive terms in the original raw expression text.
+
+        Why this exists:
+        - SymPy canonicalization can combine terms immediately, so num_terms on the
+          parsed expression may hide a student's intermediate step structure.
+        - This count is a light heuristic for pedagogical transitions, such as
+          distinguishing expanded-only vs expanded-and-combined in one step.
+        """
+        text = self.expression_str.replace(" ", "")
+        if not text:
+            return 0
+
+        depth = 0
+        count = 1
+        for i, ch in enumerate(text):
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth = max(0, depth - 1)
+            elif depth == 0 and (ch == "+" or (ch == "-" and i > 0)):
+                count += 1
+        return count
+
     def __str__(self):
         return self.expression_str
 

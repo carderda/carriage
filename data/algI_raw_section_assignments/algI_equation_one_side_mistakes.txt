@@ -1,0 +1,120 @@
+HW 1
+Class: 1st Hour
+Name: Alex Algebra
+1.
+$$
+\begin{array}{r}
+6x+12=24 \\
+3x+6=24 \\
+3x=18 \\
+x=6
+\end{array}
+$$
+2.
+$$
+\begin{array}{r}
+4x+8=20 \\
+4x=12 \\
+x=3
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Bob Binomial
+1.
+$$
+\begin{array}{r}
+6x+12=24 \\
+3x+6=24 \\
+3x=18 \\
+x=6
+\end{array}
+$$
+2.
+$$
+\begin{array}{r}
+4x+8=20 \\
+2x+4=20 \\
+2x=16 \\
+x=8
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Carol Calculus
+1.
+$$
+\begin{array}{r}
+6x+12=24 \\
+6x=12 \\
+x=2
+\end{array}
+$$
+2.
+$$
+\begin{array}{r}
+4x+8=20 \\
+4x=12 \\
+x=4
+\end{array}
+$$
+
+Class: 5th Hour
+Name: Amanda Arithmetic
+1.
+$$
+\begin{array}{r}
+6x+12=24 \\
+6x=12 \\
+3x=6 \\
+x=2
+\end{array}
+$$
+2.
+$$
+\begin{array}{r}
+4x+8=20 \\
+2x+4=10 \\
+2x=6 \\
+x=3
+\end{array}
+$$
+
+Class: 5th Hour
+Name: Billie Bijection
+1.
+$$
+\begin{array}{r}
+6x+12=24 \\
+3x+6=12 \\
+3x=6 \\
+x=2
+\end{array}
+$$
+2.
+$$
+\begin{array}{r}
+4x+8=20 \\
+4x=12 \\
+x=3
+\end{array}
+$$
+
+Class: 7th Hour
+Name: Andy AlJabr
+1.
+$$
+\begin{array}{r}
+6x+12=24 \\
+6x=12 \\
+x=2
+\end{array}
+$$
+2.
+$$
+\begin{array}{r}
+4x+8=20 \\
+4x=12 \\
+x=3
+\end{array}
+$$

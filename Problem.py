@@ -143,6 +143,7 @@ logger = logging.getLogger(__name__)
 #                                                                     CLASS PROBLEM
 class Problem:
     TASK_KIND_BY_NUMBER = {}
+    SYSTEM_NEW_TRACK_MIN_SCORE = 3
 # problem_work is a list of trimmed latex strings. ["l1", "l2", "l3"]
 # instance of the class a DLL of steps
 
@@ -173,6 +174,7 @@ class Problem:
         self.build_steps()
         self.link_steps()
         self.system_tracks = {}
+        self.system_step_timeline = []
 
         i = 0
         for step in self.steps:
@@ -183,6 +185,7 @@ class Problem:
         if self.task_kind == "solve_system_of_equations":
             self.system_tracks = self._build_system_tracks()
             self._attach_track_transformations()
+            self.system_step_timeline = self._build_system_step_timeline()
         else:
             self._attach_linear_transformations()
 
@@ -334,6 +337,13 @@ class Problem:
         return None, None
 
     def _attach_linear_transformations(self):
+        expression_task_kinds = {
+            "simplify_expression",
+            "reduce_fraction",
+            "binomial_expansion",
+            "factor_polynomial",
+            "combine_like_terms_expression",
+        }
         for step in self.steps:
             if not step.next:
                 continue
@@ -342,7 +352,7 @@ class Problem:
 
             if self.task_kind == "solve_for_variable":
                 analyzer = TransformationAnalyzer.EquationTransformationAnalyzer(step, step.next)
-            elif self.task_kind == "simplify_expression":
+            elif self.task_kind in expression_task_kinds:
                 analyzer = TransformationAnalyzer.ExpressionTransformationAnalyzer(step, step.next)
             else:
                 raise ValueError(f"Unsupported task kind: {self.task_kind}")
@@ -361,10 +371,27 @@ class Problem:
             if not track_tails:
                 track_id = next_track_id
                 next_track_id += 1
+            elif len(track_tails) == 1:
+                # Bootstrap behavior: the second substantive equation in a system
+                # is usually the other given equation, not an update to track 1.
+                # Keep it separate unless it is genuinely equivalent.
+                only_track_id, only_tail = next(iter(track_tails.items()))
+                try:
+                    equivalent_to_only_track = step.equation.is_equivalent_to(only_tail.equation)
+                except Exception:
+                    equivalent_to_only_track = False
+                if not equivalent_to_only_track:
+                    track_id = next_track_id
+                    next_track_id += 1
+                else:
+                    track_id = only_track_id
             else:
                 track_id, best_score = self._best_system_track(step, track_tails)
-                # If nothing looks related, start a new equation track.
-                if best_score < 0:
+                # If nothing looks related enough, start a new equation track.
+                # This allows derived equations (e.g. substitution/elimination
+                # result lines) to branch into a 3rd track while preserving
+                # chronological step order in self.steps.
+                if best_score < self.SYSTEM_NEW_TRACK_MIN_SCORE:
                     track_id = next_track_id
                     next_track_id += 1
 
@@ -418,11 +445,13 @@ class Problem:
         for track_id, track_steps in self.system_tracks.items():
             for step in track_steps:
                 step.transformation_to_next_step = None
+                step.system_track_prev = None
                 step.system_track_next = None
 
             for i in range(len(track_steps) - 1):
                 step_a = track_steps[i]
                 step_b = track_steps[i + 1]
+                step_b.system_track_prev = step_a
                 step_a.system_track_next = step_b
 
                 if not step_a.equation or not step_b.equation:
@@ -430,6 +459,39 @@ class Problem:
 
                 analyzer = TransformationAnalyzer.EquationTransformationAnalyzer(step_a, step_b)
                 step_a.update_transformation_to_next_step(analyzer.transformation)
+
+    def _build_system_step_timeline(self):
+        """
+        Chronological view of system-solving work.
+
+        Why this exists:
+        - system_tracks group equivalent equation threads (eq1, eq2, derived eq3, ...)
+        - but teachers still need "what happened at step 1, step 2, ...".
+        - this keeps both: global chronology + per-track transitions.
+        """
+        timeline = []
+        for step in self.steps:
+            event = {
+                "step_num": getattr(step, "num", None),
+                "raw_step": step.raw_step,
+                "track_id": getattr(step, "system_track_id", None),
+                "track_prev_step_num": getattr(getattr(step, "system_track_prev", None), "num", None),
+                "track_next_step_num": getattr(getattr(step, "system_track_next", None), "num", None),
+                "transition_to_next_in_track": None,
+            }
+
+            T = getattr(step, "transformation_to_next_step", None)
+            if T:
+                tr = getattr(T, "transition_result", None)
+                event["transition_to_next_in_track"] = {
+                    "validity": T.validity,
+                    "logical": T.logical,
+                    "operation_type": getattr(getattr(T, "operation", None), "type", None),
+                    "mistake_type": T.mistake_type,
+                    "equation_transition_result": tr.to_dict() if tr else None,
+                }
+            timeline.append(event)
+        return timeline
 
     # if multiple transformations happen in one step... ?
     def classify_transformation(self, step_a, step_b):
