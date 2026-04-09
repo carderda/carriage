@@ -1,0 +1,191 @@
+HW 1
+Class: 1st Hour
+Name: Alex Algebra
+1.
+Task: simplify_expression
+$$
+\begin{array}{r}
+2(x+3)-4x \\
+2x+6-4x \\
+-2x+6
+\end{array}
+$$
+2.
+Task: simplify_expression
+$$
+\begin{array}{r}
+3(2x-1)-2(x+5) \\
+6x-3-2x-10 \\
+4x-13
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Bob Binomial
+1.
+Task: simplify_expression
+$$
+\begin{array}{r}
+2(x+3)-4x \\
+2x+3-4x \\
+-2x+3
+\end{array}
+$$
+2.
+Task: simplify_expression
+$$
+\begin{array}{r}
+3(2x-1)-2(x+5) \\
+6x-3-2x+10 \\
+4x+7
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Carol Calculus
+1.
+Task: simplify_expression
+$$
+\begin{array}{r}
+2(x+3)-4x \\
+2x+6-4x \\
+2x+6
+\end{array}
+$$
+2.
+Task: simplify_expression
+$$
+\begin{array}{r}
+3(2x-1)-2(x+5) \\
+6x-3-2x-10 \\
+6x-2x-7 \\
+4x-7
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Dave Denominator
+1.
+Task: simplify_expression
+$$
+\begin{array}{r}
+2(x+3)-4x \\
+2x+6-4x \\
+-2x-6
+\end{array}
+$$
+2.
+Task: simplify_expression
+$$
+\begin{array}{r}
+3(2x-1)-2(x+5) \\
+6x-3-2x-10 \\
+4x+7
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Ellie Exponent
+1.
+Task: simplify_expression
+$$
+\begin{array}{r}
+2(x+3)-4x \\
+2x+3-4x \\
+-x+3
+\end{array}
+$$
+2.
+Task: simplify_expression
+$$
+\begin{array}{r}
+3(2x-1)-2(x+5) \\
+6x-3-2x-10 \\
+4x-7
+\end{array}
+$$
+
+Class: 5th Hour
+Name: Amanda Arithmetic
+1.
+Task: simplify_expression
+$$
+\begin{array}{r}
+2(x+3)-4x \\
+2x+6+4x \\
+6x+6
+\end{array}
+$$
+2.
+Task: simplify_expression
+$$
+\begin{array}{r}
+3(2x-1)-2(x+5) \\
+6x-3-2x-10 \\
+6x-2x-7 \\
+4x-7
+\end{array}
+$$
+
+Class: 5th Hour
+Name: Billie Bijection
+1.
+Task: simplify_expression
+$$
+\begin{array}{r}
+2(x+3)-4x \\
+2x+6-4x \\
+-2x+6
+\end{array}
+$$
+2.
+Task: simplify_expression
+$$
+\begin{array}{r}
+3(2x-1)-2(x+5) \\
+6x-3-2x+10 \\
+4x+13
+\end{array}
+$$
+
+Class: 5th Hour
+Name: Cory Coefficient
+1.
+Task: simplify_expression
+$$
+\begin{array}{r}
+2(x+3)-4x \\
+2x+3-4x \\
+5x+3
+\end{array}
+$$
+2.
+Task: simplify_expression
+$$
+\begin{array}{r}
+3(2x-1)-2(x+5) \\
+6x-3-2x-10 \\
+4x+13
+\end{array}
+$$
+
+Class: 7th Hour
+Name: Andy AlJabr
+1.
+Task: simplify_expression
+$$
+\begin{array}{r}
+2(x+3)-4x \\
+2x+6-4x \\
+-2x+6
+\end{array}
+$$
+2.
+Task: simplify_expression
+$$
+\begin{array}{r}
+3(2x-1)-2(x+5) \\
+6x-3-2x-10 \\
+4x+13
+\end{array}
+$$

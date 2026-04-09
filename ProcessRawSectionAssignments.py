@@ -91,9 +91,12 @@ future: preserve full Mathpix confidence list per line. of the form
 import re
 import os
 from MathLinePolicy import expand_compound_step_line
+from MathTask import build_math_task, normalize_task_kind
 import logging
 
 logger = logging.getLogger(__name__)
+
+TASK_LINE_RE = re.compile(r"^\s*(?:#\s*)?task:\s*(.+?)\s*$", re.IGNORECASE)
 
 #################################################################################
 #                                                                       READ FILE
@@ -280,20 +283,34 @@ def split_into_students(lines):
 PROBLEM_RE = re.compile(r"^\s*(\d+)[\.\)]")
 # save whatever matches (\d+)
 
+def _validated_task_kind(raw_label):
+    if raw_label is None or not str(raw_label).strip():
+        return None
+    normalized = normalize_task_kind(raw_label)
+    try:
+        build_math_task(normalized)
+    except ValueError:
+        logger.warning("unknown Task label %r — ignoring", raw_label)
+        return None
+    return normalized
+
+
 def split_into_problems(student_lines):
     """ 
-    split student_lines into problems; problems a list of (num, ["l1", "l2", "l3"]) tuples
+    split student_lines into problems; problems a list of (num, lines, task_kind) tuples.
+    task_kind is None unless a line matching ``Task: <kind>`` appears in that problem block.
 
     input:
         student_lines
     
     output:
-        problems = [(1, ["line1", "line2", ...]), (2, ["l1", "l2", ...]), ...]
+        problems = [(1, ["line1", ...], "solve_for_variable"), (2, [...], None), ...]
     """
     
     problems = []
     current_problem_num = None
     current_problem_lines = []
+    current_problem_task = None
 
     for line in student_lines:
         match = PROBLEM_RE.match(line)
@@ -304,13 +321,20 @@ def split_into_problems(student_lines):
             if current_problem_num is not None:
                 if not current_problem_lines:
                     raise ProblemError(f"Problem {current_problem_num} has no steps.")
-                problems.append((current_problem_num, current_problem_lines))
+                problems.append(
+                    (current_problem_num, current_problem_lines, current_problem_task)
+                )
 
             # start new problem
             current_problem_num = int(match.group(1))
             current_problem_lines = []
+            current_problem_task = None
         else:
             if current_problem_num is not None:
+                task_match = TASK_LINE_RE.match(line.strip())
+                if task_match:
+                    current_problem_task = _validated_task_kind(task_match.group(1))
+                    continue
                 expanded_lines = expand_compound_step_line(line)
                 current_problem_lines.extend(expanded_lines)
 
@@ -318,7 +342,7 @@ def split_into_problems(student_lines):
         raise StructuralError("No problems detected.")
         
     # save last problem
-    problems.append((current_problem_num, current_problem_lines))
+    problems.append((current_problem_num, current_problem_lines, current_problem_task))
 
     return problems
 

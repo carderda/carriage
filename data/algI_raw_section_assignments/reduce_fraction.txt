@@ -1,0 +1,173 @@
+HW 1
+Class: 1st Hour
+Name: Alex Algebra
+1.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{6x+12}{3} \\
+2x+4
+\end{array}
+$$
+2.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{10y-5}{5} \\
+2y-1
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Bob Binomial
+1.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{6x+12}{3} \\
+\frac{6x}{3}+12 \\
+2x+12
+\end{array}
+$$
+2.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{10y-5}{5} \\
+\frac{10y}{5}-5 \\
+2y-5
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Carol Calculus
+1.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{6x+12}{3} \\
+2x+3
+\end{array}
+$$
+2.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{10y-5}{5} \\
+2y+1
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Dave Denominator
+1.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{6x+12}{3} \\
+3x+4
+\end{array}
+$$
+2.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{10y-5}{5} \\
+2y-1
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Ellie Exponent
+1.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{6x+12}{3} \\
+2x+4
+\end{array}
+$$
+2.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{10y-5}{5} \\
+10y-1
+\end{array}
+$$
+
+Class: 5th Hour
+Name: Amanda Arithmetic
+1.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{6x+12}{3} \\
+2x+4
+\end{array}
+$$
+2.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{10y-5}{5} \\
+5y-5
+\end{array}
+$$
+
+Class: 5th Hour
+Name: Billie Bijection
+1.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{6x+12}{3} \\
+2x-4
+\end{array}
+$$
+2.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{10y-5}{5} \\
+2y+1
+\end{array}
+$$
+
+Class: 5th Hour
+Name: Cory Coefficient
+1.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{6x+12}{3} \\
+2x+4
+\end{array}
+$$
+2.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{10y-5}{5} \\
+2y+5
+\end{array}
+$$
+
+Class: 7th Hour
+Name: Andy AlJabr
+1.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{6x+12}{3} \\
+2x+4
+\end{array}
+$$
+2.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{10y-5}{5} \\
+2y-1
+\end{array}
+$$

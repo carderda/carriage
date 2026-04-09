@@ -1,0 +1,439 @@
+HW 1
+Class: 1st Hour
+Name: Alex Algebra
+1.
+Task: simplify_expression
+$$
+\begin{array}{r}
+2(x+1)-3x \\
+2x+2-3x \\
+-x+2
+\end{array}
+$$
+
+2.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+4a+2-a+3 \\
+3a+5
+\end{array}
+$$
+
+3.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+3x+9=24 \\
+3x=15 \\
+x=5
+\end{array}
+$$
+
+4.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{4x+8}{4} \\
+x+2
+\end{array}
+$$
+
+5.
+Task: factor_polynomial
+$$
+\begin{array}{r}
+x^2+5x+6 \\
+(x+2)(x+3)
+\end{array}
+$$
+
+Name: Bob Binomial
+1.
+Task: simplify_expression
+$$
+\begin{array}{r}
+2(x+1)-3x \\
+2x+1-3x \\
+-x+1
+\end{array}
+$$
+
+2.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+4a+2-a+3 \\
+3a+5
+\end{array}
+$$
+
+3.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+3x+9=24 \\
+3x=15 \\
+x=5
+\end{array}
+$$
+
+4.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{4x+8}{4} \\
+x+2
+\end{array}
+$$
+
+5.
+Task: factor_polynomial
+$$
+\begin{array}{r}
+x^2+5x+6 \\
+(x+6)(x+1)
+\end{array}
+$$
+
+Name: Carol Calculus
+1.
+Task: simplify_expression
+$$
+\begin{array}{r}
+2(x+1)-3x \\
+2x+2-3x \\
+-x+2
+\end{array}
+$$
+
+2.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+4a+2-a+3 \\
+5a+1
+\end{array}
+$$
+
+3.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+3x+9=24 \\
+3x=15 \\
+x=5
+\end{array}
+$$
+
+4.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{4x+8}{4} \\
+x+2
+\end{array}
+$$
+
+5.
+Task: factor_polynomial
+$$
+\begin{array}{r}
+x^2+5x+6 \\
+(x+2)(x+3)
+\end{array}
+$$
+
+Name: Dave Denominator
+1.
+Task: simplify_expression
+$$
+\begin{array}{r}
+2(x+1)-3x \\
+x+1-3x \\
+-2x+1
+\end{array}
+$$
+
+2.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+4a+2-a+3 \\
+5a+5
+\end{array}
+$$
+
+3.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+3x+9=24 \\
+3x=24+9 \\
+3x=33 \\
+x=11
+\end{array}
+$$
+
+4.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{4x+8}{4} \\
+x+2
+\end{array}
+$$
+
+5.
+Task: factor_polynomial
+$$
+\begin{array}{r}
+x^2+5x+6 \\
+(x+1)(x+6)
+\end{array}
+$$
+
+Name: Ellie Exponent
+1.
+Task: simplify_expression
+$$
+\begin{array}{r}
+2(x+1)-3x \\
+2x+2-3x \\
+-x+2
+\end{array}
+$$
+
+2.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+4a+2-a+3 \\
+3a+5
+\end{array}
+$$
+
+3.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+3x+9=24 \\
+3x=16 \\
+x=\frac{16}{3}
+\end{array}
+$$
+
+4.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{4x+8}{4} \\
+x+2
+\end{array}
+$$
+
+5.
+Task: factor_polynomial
+$$
+\begin{array}{r}
+x^2+5x+6 \\
+(x+2)(x+3)
+\end{array}
+$$
+
+Class: 5th Hour
+Name: Amanda Arithmetic
+1.
+Task: simplify_expression
+$$
+\begin{array}{r}
+2(x+1)-3x \\
+2x+1-3x \\
+-x
+\end{array}
+$$
+
+2.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+4a+2-a+3 \\
+3a+2
+\end{array}
+$$
+
+3.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+3x+9=24 \\
+x+9=8 \\
+x=-1
+\end{array}
+$$
+
+4.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{4x+8}{4} \\
+\frac{4x}{4}+8 \\
+x+8
+\end{array}
+$$
+
+5.
+Task: factor_polynomial
+$$
+\begin{array}{r}
+x^2+5x+6 \\
+(x+2)(x+4)
+\end{array}
+$$
+
+Name: Billie Bijection
+1.
+Task: simplify_expression
+$$
+\begin{array}{r}
+2(x+1)-3x \\
+2x+2-x \\
+x+2
+\end{array}
+$$
+
+2.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+4a+2-a+3 \\
+(4a-a)+(2+3) \\
+3a+4
+\end{array}
+$$
+
+3.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+3x+9=24 \\
+3x=-15 \\
+x=-5
+\end{array}
+$$
+
+4.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{4x+8}{4} \\
+x-2
+\end{array}
+$$
+
+5.
+Task: factor_polynomial
+$$
+\begin{array}{r}
+x^2+5x+6 \\
+(x-2)(x-3)
+\end{array}
+$$
+
+Name: Cory Coefficient
+1.
+Task: simplify_expression
+$$
+\begin{array}{r}
+2(x+1)-3x \\
+2x+3-3x \\
+3
+\end{array}
+$$
+
+2.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+4a+2-a+3 \\
+5a+5
+\end{array}
+$$
+
+3.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+3x+9=24 \\
+3x=9 \\
+x=3
+\end{array}
+$$
+
+4.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{4x+8}{4} \\
+4x+2
+\end{array}
+$$
+
+5.
+Task: factor_polynomial
+$$
+\begin{array}{r}
+x^2+5x+6 \\
+(x+5)(x+1)
+\end{array}
+$$
+
+Class: 7th Hour
+Name: Andy AlJabr
+1.
+Task: simplify_expression
+$$
+\begin{array}{r}
+2(x+1)-3x \\
+2x+2-3x \\
+-x+2
+\end{array}
+$$
+
+2.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+4a+2-a+3 \\
+2a+5
+\end{array}
+$$
+
+3.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+3x+9=24 \\
+3x=15 \\
+x=5
+\end{array}
+$$
+
+4.
+Task: reduce_fraction
+$$
+\begin{array}{r}
+\frac{4x+8}{4} \\
+2x+2
+\end{array}
+$$
+
+5.
+Task: factor_polynomial
+$$
+\begin{array}{r}
+x^2+5x+6 \\
+(x+1)(x+5)
+\end{array}
+$$
+

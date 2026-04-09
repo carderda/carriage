@@ -75,6 +75,8 @@ import re
 import os
 import logging
 
+from ProcessRawSectionAssignments import TASK_LINE_RE, _validated_task_kind
+
 logger = logging.getLogger(__name__)
 
 #################################################################################
@@ -155,12 +157,13 @@ def split_into_problems(student_lines):
         student_lines
     
     output:
-        problems = [(1, ["line1", "line2", ...]), (2, ["l1", "l2", ...]), ...]
+        problems = [(1, ["line1", "line2", ...], None), ...]
     """
     
     problems = []
     current_problem_num = None
     current_problem_lines = []
+    current_problem_task = None
 
     for line in student_lines:
         match = PROBLEM_RE.match(line)
@@ -171,20 +174,27 @@ def split_into_problems(student_lines):
             if current_problem_num is not None:
                 if not current_problem_lines:
                     raise ProblemError(f"Problem {current_problem_num} has no steps.")
-                problems.append((current_problem_num, current_problem_lines))
+                problems.append(
+                    (current_problem_num, current_problem_lines, current_problem_task)
+                )
 
             # start new problem
             current_problem_num = int(match.group(1))
             current_problem_lines = []
+            current_problem_task = None
         else:
             if current_problem_num is not None:
+                task_match = TASK_LINE_RE.match(line.strip())
+                if task_match:
+                    current_problem_task = _validated_task_kind(task_match.group(1))
+                    continue
                 current_problem_lines.append(line)
 
     if current_problem_num is None:
         raise StructuralError("No problems detected.")
         
     # save last problem
-    problems.append((current_problem_num, current_problem_lines))
+    problems.append((current_problem_num, current_problem_lines, current_problem_task))
 
     return problems
 

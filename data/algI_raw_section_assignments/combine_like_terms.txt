@@ -1,0 +1,173 @@
+HW 1
+Class: 1st Hour
+Name: Alex Algebra
+1.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+4x+1-2x+3 \\
+2x+4
+\end{array}
+$$
+2.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+5a-2b+3a+4b \\
+8a+2b
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Bob Binomial
+1.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+4x+1-2x+3 \\
+2x-2
+\end{array}
+$$
+2.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+5a-2b+3a+4b \\
+8a-2b
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Carol Calculus
+1.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+4x+1-2x+3 \\
+6x+4
+\end{array}
+$$
+2.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+5a-2b+3a+4b \\
+2a+4b
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Dave Denominator
+1.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+4x+1-2x+3 \\
+3x+4
+\end{array}
+$$
+2.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+5a-2b+3a+4b \\
+8a+6b
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Ellie Exponent
+1.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+4x+1-2x+3 \\
+2x+3
+\end{array}
+$$
+2.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+5a-2b+3a+4b \\
+5a+3a-2b+4b \\
+5a+7b
+\end{array}
+$$
+
+Class: 5th Hour
+Name: Amanda Arithmetic
+1.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+4x+1-2x+3 \\
+2x+4
+\end{array}
+$$
+2.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+5a-2b+3a+4b \\
+8a+6b
+\end{array}
+$$
+
+Class: 5th Hour
+Name: Billie Bijection
+1.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+4x+1-2x+3 \\
+2x+4
+\end{array}
+$$
+2.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+5a-2b+3a+4b \\
+8a-2b
+\end{array}
+$$
+
+Class: 5th Hour
+Name: Cory Coefficient
+1.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+4x+1-2x+3 \\
+4x-2x+1+3 \\
+2x-4
+\end{array}
+$$
+2.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+5a-2b+3a+4b \\
+8a+2b
+\end{array}
+$$
+
+Class: 7th Hour
+Name: Andy AlJabr
+1.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+4x+1-2x+3 \\
+2x+4
+\end{array}
+$$
+2.
+Task: combine_like_terms
+$$
+\begin{array}{r}
+5a-2b+3a+4b \\
+8a+2b
+\end{array}
+$$

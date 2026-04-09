@@ -110,18 +110,25 @@ class StudentAssignment:
         logger.debug("StudentAssignment init: student=%s problems=%d", name, len(raw_problems))
         logger.info("processing student %s", name)
         self.name = name
-        self.problems = [
-            (
-                _,
-                Problem(
-                    problem_work,
-                    problem_num=_,
-                    print_flag=self.print_flag,
-                ),
+        built = []
+        for item in raw_problems:
+            if len(item) == 2:
+                num, problem_work = item
+                explicit_task = None
+            else:
+                num, problem_work, explicit_task = item
+            built.append(
+                (
+                    num,
+                    Problem(
+                        problem_work,
+                        problem_num=num,
+                        task_kind=explicit_task,
+                        print_flag=self.print_flag,
+                    ),
+                )
             )
-            for _, problem_work in raw_problems
-            # make sure you have something to ensure blank (skipped) problems have problem_work = empty so that later they can get score of 0
-        ]
+        self.problems = built
 
     def transformation_matrix(self):
         # note: likely ragged
@@ -191,12 +198,12 @@ class StudentAssignment:
         for num, problem in self.problems:
             if problem.correctness:
                 continue
-            mistakes = problem.processed_mistakes.summary() if problem.processed_mistakes else []
-            if mistakes:
-                parts.append(f"P{num}: {', '.join(mistakes)}")
+            fragments = problem.teacher_mistake_commentary_fragments()
+            if fragments:
+                parts.append(" ".join(fragments))
             else:
                 parts.append(f"P{num}: incorrect")
-        return "; ".join(parts)
+        return "\n".join(parts)
 
     def __repr__(self):
         lines = [f"Student: {self.name}"]

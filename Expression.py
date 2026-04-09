@@ -180,6 +180,16 @@ class Expression:
 
     def normalize_algebra(self):
         expr = self.expression_str
+        # \frac{a}{b} with simple (no nested brace) numerators/denominators — enough for Alg I step lines.
+        frac = re.compile(r"\\frac\{([^{}]*)\}\{([^{}]*)\}")
+        while True:
+            m = frac.search(expr)
+            if not m:
+                break
+            num, den = m.group(1), m.group(2)
+            expr = expr[: m.start()] + f"(({num})/({den}))" + expr[m.end() :]
+        # LaTeX-style exponents; SymPy parse_expr expects Python ** not ^.
+        expr = expr.replace("^", "**")
         # Implicit multiplication (same family of fixes as Equation.normalize_algebra).
         expr = re.sub(r'(\d)([a-zA-Z])', r'\1*\2', expr)
         expr = re.sub(r'(\d)\(', r'\1*(', expr)

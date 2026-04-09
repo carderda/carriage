@@ -1,0 +1,207 @@
+HW 1
+Class: 1st Hour
+Name: Alex Algebra
+1.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+5x+15=40 \\
+5x=15+40 \\
+5x=55 \\
+x=11
+\end{array}
+$$
+2.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+2x+7=21 \\
+2x=7+21 \\
+2x=28 \\
+x=14
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Bob Binomial
+1.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+4x+8=24 \\
+4x=8+24 \\
+4x=32 \\
+x=8
+\end{array}
+$$
+2.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+3x+9=21 \\
+3x=9+21 \\
+3x=30 \\
+x=10
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Carol Calculus
+1.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+6x+18=48 \\
+6x=18+48 \\
+6x=66 \\
+x=11
+\end{array}
+$$
+2.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+2x+9=19 \\
+2x=9+19 \\
+2x=28 \\
+x=14
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Dave Denominator
+1.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+5x+10=35 \\
+5x=10+35 \\
+5x=45 \\
+x=9
+\end{array}
+$$
+2.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+4x+6=26 \\
+4x=6+26 \\
+4x=32 \\
+x=8
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Ellie Exponent
+1.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+3x+12=30 \\
+3x=12+30 \\
+3x=42 \\
+x=14
+\end{array}
+$$
+2.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+7x+14=49 \\
+7x=14+49 \\
+7x=63 \\
+x=9
+\end{array}
+$$
+
+Class: 5th Hour
+Name: Amanda Arithmetic
+1.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+2x+10=24 \\
+2x=10+24 \\
+2x=34 \\
+x=17
+\end{array}
+$$
+2.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+6x+6=36 \\
+6x=6+36 \\
+6x=42 \\
+x=7
+\end{array}
+$$
+
+Class: 5th Hour
+Name: Billie Bijection
+1.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+8x+16=48 \\
+8x=16+48 \\
+8x=64 \\
+x=8
+\end{array}
+$$
+2.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+5x+20=45 \\
+5x=20+45 \\
+5x=65 \\
+x=13
+\end{array}
+$$
+
+Class: 5th Hour
+Name: Cory Coefficient
+1.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+4x+12=28 \\
+4x=12+28 \\
+4x=40 \\
+x=10
+\end{array}
+$$
+2.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+9x+9=45 \\
+9x=9+45 \\
+9x=54 \\
+x=6
+\end{array}
+$$
+
+Class: 7th Hour
+Name: Andy AlJabr
+1.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+3x+21=36 \\
+3x=21+36 \\
+3x=57 \\
+x=19
+\end{array}
+$$
+2.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+5x+5=30 \\
+5x=5+30 \\
+5x=35 \\
+x=7
+\end{array}
+$$

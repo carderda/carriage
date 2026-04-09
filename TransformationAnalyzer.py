@@ -365,6 +365,7 @@ class ExpressionTransformationAnalyzer:
             self.transformation,
             self.operation,
         )
+        self.transformation.transition_result = self.transition_result
 
 #############################################################################################
 #                                                                                     ANALYZE

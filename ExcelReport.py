@@ -222,16 +222,40 @@ class ExcelReport:
                 if not isinstance(cell,openpyxl.cell.cell.MergedCell):
                     cell.alignment = Alignment(horizontal="left")
 
+        comment_alignment = Alignment(
+            wrap_text=True, horizontal="center", vertical="top"
+        )
+        for i in range(len(self.students)):
+            ws.cell(row=i + 3, column=start_col + 2).alignment = comment_alignment
+
+        commentary_col = start_col + 2
+
+        def _excel_line_width(value):
+            """Approximate column width from longest line (wrapped text)."""
+            if value is None:
+                return 0
+            lines = str(value).split("\n")
+            return max((len(line) for line in lines), default=0)
+
         for col in ws.columns:
             normal_cells = [cell for cell in col
                             if not isinstance(cell, openpyxl.cell.cell.MergedCell)]
             if not normal_cells:
                 continue
-            max_length = max(
-                (len(str(cell.value)) for cell in normal_cells if cell.value),
-                 default=10
-            )
-            ws.column_dimensions[normal_cells[0].column_letter].width = max_length + 4
+            if normal_cells[0].column == commentary_col:
+                max_length = max(
+                    (_excel_line_width(cell.value) for cell in normal_cells if cell.value),
+                    default=10,
+                )
+                width = max_length + 2
+            else:
+                max_length = max(
+                    (len(str(cell.value)) for cell in normal_cells if cell.value),
+                    default=10,
+                )
+                width = max_length + 4
+            letter = normal_cells[0].column_letter
+            ws.column_dimensions[letter].width = width
 
         self.wb = wb
 

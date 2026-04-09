@@ -2,14 +2,16 @@ HW 1
 Class: 1st Hour
 Name: Alex Algebra
 1.
+Task: solve_for_variable
 $$
 \begin{array}{r}
 3x+9=24 \\
-3x=15 \\
-x=5
+3x=16 \\
+x=\frac{16}{3}
 \end{array}
 $$
 2.
+Task: solve_for_variable
 $$
 \begin{array}{r}
 7-2x=15 \\
@@ -22,6 +24,7 @@ $$
 Class: 1st Hour
 Name: Bob Binomial
 1.
+Task: solve_for_variable
 $$
 \begin{array}{r}
 3x+9=24 \\
@@ -31,6 +34,7 @@ x=5
 \end{array}
 $$
 2.
+Task: solve_for_variable
 $$
 \begin{array}{r}
 7-2x=15 \\
@@ -43,6 +47,7 @@ $$
 Class: 1st Hour
 Name: Carol Calculus
 1.
+Task: solve_for_variable
 $$
 \begin{array}{r}
 3x+9=24 \\
@@ -51,40 +56,88 @@ x=\frac{14}{3}
 \end{array}
 $$
 2.
+Task: solve_for_variable
 $$
 \begin{array}{r}
 7-2x=15 \\
 -7 \\
 -2x=8 \\
-x=-4
+x=5
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Dave Denominator
+1.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+3x+9=24 \\
+3x=15 \\
+x=15
+\end{array}
+$$
+2.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+7-2x=15 \\
+-7 \\
+-2x=8 \\
+x=8
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Ellie Exponent
+1.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+3x+9=24 \\
+3x=15 \\
+x=25
+\end{array}
+$$
+2.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+7-2x=15 \\
+-7 \\
+-2x=8 \\
+x=-16
 \end{array}
 $$
 
 Class: 5th Hour
 Name: Amanda Arithmetic
 1.
+Task: solve_for_variable
 $$
 \begin{array}{r}
 3x+9=24 \\
 -9 \\
 3x=15 \\
-x=5
+x=3
 \end{array}
 $$
 2.
+Task: solve_for_variable
 $$
 \begin{array}{r}
 7-2x=15 \\
 7=15+2x \\
 -15 \\
 -8=2x \\
-x=-4
+x=4
 \end{array}
 $$
 
 Class: 5th Hour
 Name: Billie Bijection
 1.
+Task: solve_for_variable
 $$
 \begin{array}{r}
 3x+9=24 \\
@@ -93,6 +146,7 @@ x=5
 \end{array}
 $$
 2.
+Task: solve_for_variable
 $$
 \begin{array}{r}
 7-2x=15 \\
@@ -102,23 +156,47 @@ x=-8
 \end{array}
 $$
 
-Class: 7th Hour
-Name: Andy AlJabr
+Class: 5th Hour
+Name: Cory Coefficient
 1.
+Task: solve_for_variable
 $$
 \begin{array}{r}
 3x+9=24 \\
-6x+18=48 \\
-6x=30 \\
-x=5
+3x=15 \\
+x=-5
 \end{array}
 $$
 2.
+Task: solve_for_variable
 $$
 \begin{array}{r}
 7-2x=15 \\
 -7 \\
 -2x=8 \\
-x=-4
+x=0
+\end{array}
+$$
+
+Class: 7th Hour
+Name: Andy AlJabr
+1.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+3x+9=24 \\
+6x+18=48 \\
+6x=30 \\
+x=-5
+\end{array}
+$$
+2.
+Task: solve_for_variable
+$$
+\begin{array}{r}
+7-2x=15 \\
+-7 \\
+-2x=8 \\
+x=6
 \end{array}
 $$

@@ -1,0 +1,171 @@
+HW 1
+Class: 1st Hour
+Name: Alex Algebra
+1.
+Task: binomial_expansion
+$$
+\begin{array}{r}
+(x+3)^2 \\
+x^2+6x+9
+\end{array}
+$$
+2.
+Task: binomial_expansion
+$$
+\begin{array}{r}
+(2a-1)^2 \\
+4a^2-4a+1
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Bob Binomial
+1.
+Task: binomial_expansion
+$$
+\begin{array}{r}
+(x+3)^2 \\
+x^2+9
+\end{array}
+$$
+2.
+Task: binomial_expansion
+$$
+\begin{array}{r}
+(2a-1)^2 \\
+4a^2+1
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Carol Calculus
+1.
+Task: binomial_expansion
+$$
+\begin{array}{r}
+(x+3)^2 \\
+x^2+3x+9
+\end{array}
+$$
+2.
+Task: binomial_expansion
+$$
+\begin{array}{r}
+(2a-1)^2 \\
+4a^2-2a+1
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Dave Denominator
+1.
+Task: binomial_expansion
+$$
+\begin{array}{r}
+(x+3)^2 \\
+x^2+6x+3
+\end{array}
+$$
+2.
+Task: binomial_expansion
+$$
+\begin{array}{r}
+(2a-1)^2 \\
+2a^2-4a+1
+\end{array}
+$$
+
+Class: 1st Hour
+Name: Ellie Exponent
+1.
+Task: binomial_expansion
+$$
+\begin{array}{r}
+(x+3)^2 \\
+x^2+5x+9
+\end{array}
+$$
+2.
+Task: binomial_expansion
+$$
+\begin{array}{r}
+(2a-1)^2 \\
+4a^2-4a-1
+\end{array}
+$$
+
+Class: 5th Hour
+Name: Amanda Arithmetic
+1.
+Task: binomial_expansion
+$$
+\begin{array}{r}
+(x+3)^2 \\
+x^2+6x+9
+\end{array}
+$$
+2.
+Task: binomial_expansion
+$$
+\begin{array}{r}
+(2a-1)^2 \\
+4a^2-1
+\end{array}
+$$
+
+Class: 5th Hour
+Name: Billie Bijection
+1.
+Task: binomial_expansion
+$$
+\begin{array}{r}
+(x+3)^2 \\
+x^2+9x+9
+\end{array}
+$$
+2.
+Task: binomial_expansion
+$$
+\begin{array}{r}
+(2a-1)^2 \\
+4a^2+4a+1
+\end{array}
+$$
+
+Class: 5th Hour
+Name: Cory Coefficient
+1.
+Task: binomial_expansion
+$$
+\begin{array}{r}
+(x+3)^2 \\
+x^2+6x+9
+\end{array}
+$$
+2.
+Task: binomial_expansion
+$$
+\begin{array}{r}
+(2a-1)^2 \\
+4a^2-4a+1
+\end{array}
+$$
+
+Class: 7th Hour
+Name: Andy AlJabr
+1.
+Task: binomial_expansion
+$$
+\begin{array}{r}
+(x+3)^2 \\
+x^2+6x+9
+\end{array}
+$$
+2.
+Task: binomial_expansion
+$$
+\begin{array}{r}
+(2a-1)^2 \\
+4a^2-4a+1
+\end{array}
+$$
