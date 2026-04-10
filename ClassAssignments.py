@@ -1,8 +1,12 @@
-# CARGO_GG                                             ProcessRawClassAssignments
+# CARGO_GG                                                      ClassAssignments
 
-# This module is the ONLY layer allowed to read raw class files.
-# All downstream modules receive structured data only.
-
+# Parsing helpers for a **single-class** LaTeX text export: read_file,
+# split_into_students, split_into_problems, load_class_work.
+# Task-line parsing reuses TASK_LINE_RE / _validated_task_kind from
+# ProcessRawSectionAssignments so labels stay aligned with the main pipeline.
+#
+# Full **section** files (HW/ICW/EXAM header, roster, multiple `Class: …` hours)
+# are owned by ProcessRawSectionAssignments.py — not this module.
 
 #                                                                 DATA STRUCTURES
 # output, raw_data_class, of the form:
@@ -27,19 +31,20 @@
 #   ]
 
 #                                                                  ROLE IN SYSTEM
-# take in raw latex (for one class), 
+# take in raw latex (for one class file),
 # output:
 #   raw_data_class = [(Alex Algebra, problems), (Bob Binomial, problems)]
 #   raw_data_class is output from load_class_work()
 #   problems is output from split_into_problems()
 
-#                                              ProcessRawClassAssignments.py OWNS
+#                                                   ClassAssignments.py OWNS
 # read_file()
 # split_into_problems()
-#
+# split_into_students()
+# load_class_work()
 
-#                                      ProcessRawClassAssignments.py DOES NOT OWN
-#
+#                                               ClassAssignments.py DOES NOT OWN
+# section roster, multi-hour grouping, assignment-type header parsing
 
 #                                                                       FUNCTIONS
 # read_file()
@@ -54,20 +59,16 @@
 # ProblemError: empty problem
 
 #                                                                DATA FLOW IN/OUT
-# in: latex text file for class
-#   * so at this point, it's already been divided into {num_classes}
-#     many raw latex text files
-# out: raw_data_class
-#   * now organized by student & line
-#           ** lines not yet filtered; still have student written transformations
-
+# in: one latex text file for a single class export
+# out: raw_data_class — organized by student & line;
+#      lines not yet filtered; still carry student-written steps (not yet graded)
 
 #                                                                   ASSUMPTIONS
 # • each problem has at least one step
 # • work proceeds vertically, with one step per line
 # • problems numbered sequentially
 # • student names precede problems, of the form Name: ___
-# 
+#
 
 #################################################################################
 

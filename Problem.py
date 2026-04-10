@@ -121,8 +121,6 @@ INVARIANTS
 
 ###################################################################################
 
-import ClassAssignments
-
 import TransformationAnalyzer
 
 import Transformation

@@ -72,7 +72,7 @@ _build_EXAM:
 # 
 
 #                                                                       ExcelReport OWNED BY
-# SectionReport
+# SectionGradebook (full_report builds/saves ExcelReport per class hour)
 
 
 #                                                                                FUNCTIONS

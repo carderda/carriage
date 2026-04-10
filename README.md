@@ -1,103 +1,121 @@
 # CargoGetGraded
 
+# hello add visual anchor: assignment snippet & excep
+
+Grades handwritten algebra work that has already been turned into **LaTeX** (for example after OCR). The pipeline parses a section file, walks each student’s steps line by line, flags mistake transitions, and writes **teacher-facing Excel** workbooks (mastery-style columns, commentary, and room for links out to richer reports later).
+
+---
+
+## Role in the system
+
+- **In:** one text file per section export — assignment header, class blocks, student names, numbered problems, optional `Task: …` lines, and math in `$$ … $$` (often `array` environments, one step per row).
+- **Out:** `.xlsx` files under `outputs/` (one workbook per class hour in the section). The folder is gitignored so generated artifacts stay local.
+- **Cross-check:** `main.py` can also print **canonical expectation diagnostics** (expected vs detected mistake edges) when the loaded file matches a fixture the repo knows about — useful for regression sanity, not something teachers run.
+
+Downstream modules assume structured data after parsing; raw file I/O for assignments lives in `ProcessRawSectionAssignments.py`. The object hub for grading is sketched in `Classroom.py` (students → assignments → problems → steps → transformations / mistakes).
+
+---
+
+## Requirements
+
+- **Python:** 3.9+ recommended (matches how the project is exercised today).
+
+Install dependencies from the repo root:
+```bash
+pip install -r requirements.txt
+```
+
+Direct dependencies are `sympy`, `openpyxl`, and `latex2sympy2` (plus whatever those packages pull in). Version pins are there so a fresh environment behaves like a known-good setup; you can relax pins if something conflicts on your machine.
+
+---
+
+## Quick start (demo path)
+
+From the repo root:
+
+```bash
+python main.py              # default: timing, INFO logs, canonical diagnostics
+python main.py --quiet      # minimal: one loading line, list of .xlsx written, total time
+python main.py --debug      # default output shape + DEBUG logging (very noisy)
+```
+
+`--quiet` and `--debug` cannot be used together (the parser will error).
+
+`main.py` uses **`TARGET_FILE`** inside the script (default `data/algI_raw_section_assignments/SAMPLE_ASSIGNMENT.txt`) — a mixed-skills sample with several students and classes. Sample data under `data/algI_*` matches an **Algebra I** pilot shape for 2026–2027; point `TARGET_FILE` at your own export when you wire in real assignments.
+
+- **Default run:** domain modules log at `INFO` (`print_flag=True` on the gradebook).
+- **`--quiet`:** `WARNING` logs only, **no** canonical expectation dump, short “Wrote: …” summary. Good for screen recordings and low-noise replays.
+
+Roster names and class-hour groupings come from **`data/algI_roster.txt`** (wired in `SectionGradebook.py`). That file drives how student names land in the Excel roster columns. If a name appears in the assignment export but not in the roster for that hour, parsing may still proceed, but the teacher sheet is cleanest when the two stay aligned.
+
+**New term / reset:** delete the generated workbooks under `outputs/` (for example remove `outputs/*.xlsx`) when you want a fresh Excel baseline for the year or semester, then run the pipeline again so `ExcelReport` can rebuild from the current roster and assignments.
+
+**Sample Excel (no install required to preview):** committed copies of the three workbooks produced from the default sample live under **`docs/sample_output/`**. Open those if you want a static look before running locally; re-run `main.py` to regenerate fresh files under `outputs/`.
+
+---
+
+## Demo (live or recording)
+
+Cold start is **import- and SymPy-heavy**; a gap of **roughly 10–25+ seconds** before the next line appears is normal. If you are **not** using `--quiet`, say something once during that pause, for example: *“Libraries and the computer algebra system are loading; first run after boot is the slow part.”* With **`--quiet`**, that same idea is printed for you as a single line at startup.
+
+---
+
+## Assignment file shape (summary)
+
+The parser expects a predictable layout (details and edge cases live in the module docstring for `ProcessRawSectionAssignments.py`):
+
+- File opens with something like `HW 1`, `ICW 2`, or `EXAM 1`.
+- `Class: …` introduces a class hour; student blocks use `Name: …`.
+- Problems are numbered (`1.`, `2.`, …).
+- Optional `Task: <task_kind>` selects the rubric for that problem. If you omit it, a **single-skill drill file** can still infer a default from the filename (see `infer_task_kind_from_section_filename` in `SectionGradebook.py`).
+
+Supported `task_kind` values (normalized in `MathTask.py`):
+
+- `solve_for_variable`
+- `simplify_expression`
+- `reduce_fraction`
+- `binomial_expansion`
+- `factor_polynomial`
+- `combine_like_terms`
+- `solve_system_of_equations`
+
+---
+
+## Roadmap (context)
+
+- **Near term:** `Task: <task_kind>` is expected to come from a small teacher-facing flow when an assignment is set up for grading, instead of hand-editing the export.
+- **Longer term:** if AI joins the pipeline, task labeling might be inferred automatically — the main win would be removing manual labeling as a blocker to teacher workflow.
+
+---
+
+## Repo layout (high level)
+
+```text
 CargoGetGraded/
- ├── data/
- │     └── algI_raw.txt        ← input files live here
- ├── outputs/
- │     └── algI_1st_hour_HW.xlsx   ← generated files go here
- ├── main.py
- └── SectionGradebook.py
-        └── Classroom.py
-
-
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://gitlab.com/cderda/cargogetgraded.git
-git branch -M main
-git push -uf origin main
+├── main.py                             # demo entry: gradebook + diagnostics + Excel
+├── SectionGradebook.py                 # section load, classrooms, full_report
+├── ProcessRawSectionAssignments.py     # only layer that reads raw section files
+├── Classroom.py / Student*.py          # roster + assignments + problems
+├── Problem.py / Step.py / …            # domain + mistake processing
+├── ExcelReport.py                      # workbook build / save → outputs/
+├── requirements.txt                    # pinned Python deps
+├── ARCHITECTURE.md                     # pipeline overview (diagram + layers)
+├── docs/
+│   └── sample_output/                  # example .xlsx from default sample (static preview)
+├── data/
+│   ├── algI_roster.txt
+│   └── algI_raw_section_assignments/   # fixtures & SAMPLE_ASSIGNMENT.txt
+└── outputs/                            # generated; gitignored
 ```
 
-## Integrate with your tools
+---
 
-* [Set up project integrations](https://gitlab.com/cderda/cargogetgraded/-/settings/integrations)
+## Debugging
 
-## Collaborate with your team
+- Run **`python main.py --debug`** for maximum log detail (`DEBUG` on the root logger). Same console structure as the default run (timing lines, canonical diagnostics, `print_flag=True` on the gradebook); only the log volume changes.
+- Canonical diagnostics (`print_canonical_expectation_diagnostics`) run on the default and `--debug` paths only; they are a **dev harness**, not part of the teacher deliverable. Use **`--quiet`** when you want grading + Excel without that dump.
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
-
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## CargoGetGraded
-* SLOGAN *
-
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+---
 
 ## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Private.

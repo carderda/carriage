@@ -1,28 +1,87 @@
 # CARGO_GG                  main
 
-import time
+import argparse
+import glob
 import logging
-logging.basicConfig(level=logging.INFO)
-# change to logging.basicConfig(level=logging.DEBUG) to debug entire system
+import os
+import time
 
-logger = logging.getLogger(__name__)
-PRINT_FLAG = True
-# set PRINT_FLAG=False to silence logger.info messages from domain classes.
 TARGET_FILE = "data/algI_raw_section_assignments/SAMPLE_ASSIGNMENT.txt"
 
-start = time.time()
-logger.debug("main start")
 
-from SectionGradebook import SectionGradebook
+def _parse_args():
+    p = argparse.ArgumentParser(
+        description="CargoGetGraded: grade a LaTeX section export → teacher Excel."
+    )
+    g = p.add_mutually_exclusive_group()
+    g.add_argument(
+        "--quiet",
+        action="store_true",
+        help="Minimal console output: WARNING logs only, no canonical diagnostics.",
+    )
+    g.add_argument(
+        "--debug",
+        action="store_true",
+        help="DEBUG logging everywhere that respects the log level (very noisy).",
+    )
+    return p.parse_args()
 
-print(f"imports done: {time.time() - start:.2f}s")
 
-section_gradebook = SectionGradebook(filename=TARGET_FILE, print_flag=PRINT_FLAG)
-print(f"gradebook built: {time.time() - start:.2f}s")
-print(section_gradebook)
-section_gradebook.print_canonical_expectation_diagnostics()
-section_gradebook.full_report()
-print(f"full report done: {time.time() - start:.2f}s")
+def main():
+    args = _parse_args()
+    if args.debug:
+        logging.basicConfig(level=logging.DEBUG)
+    elif args.quiet:
+        logging.basicConfig(level=logging.WARNING)
+    else:
+        logging.basicConfig(level=logging.INFO)
 
-end = time.time()
-print(f"executed in {end - start: .2f} seconds")
+    logger = logging.getLogger(__name__)
+    print_flag = not args.quiet
+
+    start = time.time()
+    logger.debug("main start")
+
+    if args.quiet:
+        print(
+            "Loading libraries and gradebook (cold start is often ~10–25s; SymPy dominates)…",
+            flush=True,
+        )
+
+    from SectionGradebook import SectionGradebook
+
+    if not args.quiet:
+        print(f"imports done: {time.time() - start:.2f}s")
+
+    section_gradebook = SectionGradebook(filename=TARGET_FILE, print_flag=print_flag)
+    if not args.quiet:
+        print(f"gradebook built: {time.time() - start:.2f}s")
+        print(section_gradebook)
+
+    if not args.quiet:
+        section_gradebook.print_canonical_expectation_diagnostics()
+
+    section_gradebook.full_report()
+
+    if not args.quiet:
+        print(f"full report done: {time.time() - start:.2f}s")
+
+    base = os.path.dirname(os.path.abspath(__file__))
+    out_dir = os.path.join(base, "outputs")
+    paths = sorted(
+        p
+        for p in glob.glob(os.path.join(out_dir, "*.xlsx"))
+        if not os.path.basename(p).startswith("~$")
+    )
+    rel = [os.path.relpath(p, base) for p in paths]
+
+    if args.quiet:
+        if rel:
+            print("Wrote:", ", ".join(rel))
+        else:
+            print("No .xlsx files found under outputs/")
+    print(f"executed in {time.time() - start:.2f}s")
+
+
+if __name__ == "__main__":
+    main()

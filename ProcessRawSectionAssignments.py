@@ -1,4 +1,4 @@
-# CARGO_GG                                             ProcessRawClassAssignments
+# CARGO_GG                                        ProcessRawSectionAssignments
 
 """
 future: preserve full Mathpix confidence list per line. of the form
@@ -14,7 +14,7 @@ future: preserve full Mathpix confidence list per line. of the form
 }
 """
 
-# This module is the ONLY layer allowed to read raw class files.
+# This module is the ONLY layer allowed to read raw section files.
 # All downstream modules receive structured data only.
 
 
@@ -48,11 +48,11 @@ future: preserve full Mathpix confidence list per line. of the form
 #   raw_data_class is output from load_section_work()
 #   problems is output from split_into_problems()
 
-#                                              ProcessRawClassAssignments.py OWNS
+#                                         ProcessRawSectionAssignments.py OWNS
 #
 #
 
-#                                      ProcessRawClassAssignments.py DOES NOT OWN
+#                                 ProcessRawSectionAssignments.py DOES NOT OWN
 #
 
 #                                                                     FUNCTIONS
@@ -71,12 +71,10 @@ future: preserve full Mathpix confidence list per line. of the form
 # ProblemError: empty problem
 
 #                                                                DATA FLOW IN/OUT
-# in: latex text file for class
-#   * so at this point, it's already been divided into {num_classes}
-#     many raw latex text files
-# out: raw_data_class
-#   * now organized by student & line
-#           ** lines not yet filtered; still have student written transformations
+# in: one latex text file for a **section** export (may contain multiple
+#     `Class: …` hours and many students)
+# out: raw_data_section / raw_data_class shapes from load_section_work() —
+#      organized by class hour, then student & line; steps not yet graded
 
 
 #                                                                   ASSUMPTIONS
@@ -297,7 +295,7 @@ def _validated_task_kind(raw_label):
 
 def split_into_problems(student_lines):
     """ 
-    split student_lines into problems; problems a list of (num, lines, task_kind) tuples.
+    split student_lines into problems; problems a list of (num, ["l1","l2","l3"], task_kind) tuples.
     task_kind is None unless a line matching ``Task: <kind>`` appears in that problem block.
 
     input:

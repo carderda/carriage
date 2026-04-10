@@ -1,4 +1,4 @@
-# #CARGO_GG Transformation
+# CARGO_GG                                                             Transformation
 
 """
 ROLE: given two consecutive Steps step_a & step_b, represent & evaluate the

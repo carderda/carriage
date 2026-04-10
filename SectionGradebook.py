@@ -1,7 +1,7 @@
 # CARGO_GG                                                             SectionGradebook
 
 """
-ROLE: Take in class data (from ProcessRawClassAssignments), & initializes Classroom. 
+ROLE: Take in class data (from ProcessRawSectionAssignments), & initializes Classroom. 
       Later, it will update Classroom, but because I currently do one entry per run, 
       each run greates fresh Classroom objects from scratch.
 

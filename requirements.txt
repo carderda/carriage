@@ -1,0 +1,4 @@
+# Pinned versions verified on a dev machine; loosen if needed.
+sympy==1.10.1
+openpyxl==3.0.10
+latex2sympy2==1.9.1

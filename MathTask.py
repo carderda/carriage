@@ -1,3 +1,9 @@
+# CARGO_GG                                                            MathTask
+#
+# ROLE: Canonical task_kind strings for Problem / parser (equation vs expression
+# vs system). normalize_task_kind + build_math_task are the single gate for valid
+# kinds. No I/O; imported by ProcessRawSectionAssignments, Problem, etc.
+
 from dataclasses import dataclass
 
 
