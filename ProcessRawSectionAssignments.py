@@ -88,8 +88,8 @@ future: preserve full Mathpix confidence list per line. of the form
 
 import re
 import os
-from MathLinePolicy import expand_compound_step_line
-from MathTask import build_math_task, normalize_task_kind
+from tasks.MathLinePolicy import expand_compound_step_line
+from tasks.MathTask import build_math_task, normalize_task_kind
 import logging
 
 logger = logging.getLogger(__name__)

@@ -1,0 +1,1 @@
+"""Cross-cutting project infrastructure."""

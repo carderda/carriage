@@ -117,8 +117,8 @@ INVARIANTS:
 ###################################################################################
 
 
-from Equation import Equation
-from Expression import Expression
+from math_engine.Equation import Equation
+from math_engine.Expression import Expression
 
 import Transformation
 

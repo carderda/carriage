@@ -48,7 +48,7 @@ def main():
             flush=True,
         )
 
-    from SectionGradebook import SectionGradebook
+    from models.SectionGradebook import SectionGradebook
 
     if not args.quiet:
         print(f"imports done: {time.time() - start:.2f}s")

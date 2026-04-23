@@ -128,12 +128,12 @@ import Transformation
 from ProcessedMistakes import ProcessedMistakes
 
 from Step import Step
-from MathTask import build_math_task, normalize_task_kind
+from tasks.MathTask import build_math_task, normalize_task_kind
 
 import re
 from sympy import expand, simplify
 from sympy.core.sympify import SympifyError
-from MathLinePolicy import expand_compound_step_line, looks_like_expression_problem
+from tasks.MathLinePolicy import expand_compound_step_line, looks_like_expression_problem
 import logging
 
 logger = logging.getLogger(__name__)

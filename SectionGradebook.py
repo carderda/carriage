@@ -67,10 +67,10 @@ INVARIANTS:
 
 ###############################################################################################
 
-import ProcessRawSectionAssignments
+import parsing.ProcessRawSectionAssignments as ProcessRawSectionAssignments
 from Classroom import Classroom
-from ExcelReport import ExcelReport
-from Problem import Problem
+from reporting.ExcelReport import ExcelReport
+from assignment_taxonomy.Problem import Problem
 import os
 import re
 import logging
