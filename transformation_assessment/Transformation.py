@@ -108,7 +108,7 @@ INVARIANTS:
 
 ##########################################################################################
 
-from Operation import Operation
+from assignment_taxonomy.Operation import Operation
 import logging
 
 logger = logging.getLogger(__name__)

@@ -1,3 +1,5 @@
+"""Compatibility wrapper for task kind helpers."""
+
 # CARGO_GG                                                            MathTask
 #
 # ROLE: Canonical task_kind strings for Problem / parser (equation vs expression

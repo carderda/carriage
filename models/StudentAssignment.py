@@ -83,7 +83,7 @@ StudentAssignment takes in name (str) & raw_problems (parsed by ProcessRawSectio
 
 ##########################################################################################
 
-from Problem import Problem
+from assignment_taxonomy.Problem import Problem
 import logging
 
 logger = logging.getLogger(__name__)

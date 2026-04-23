@@ -99,8 +99,10 @@ TASK_LINE_RE = re.compile(r"^\s*(?:#\s*)?task:\s*(.+?)\s*$", re.IGNORECASE)
 #################################################################################
 #                                                                       READ FILE
 def read_file(path):
-    base_dir = os.path.dirname(__file__) # directory of this .py file
-    full_path = os.path.join(base_dir, path)
+    # Resolve relative paths from repo root so module moves do not break data lookups.
+    # This file now lives under parsing/, but data paths are still project-root relative.
+    repo_root = os.path.dirname(os.path.dirname(__file__))
+    full_path = os.path.join(repo_root, path)
 
     with open(full_path, "r") as f:
         return f.read().splitlines()

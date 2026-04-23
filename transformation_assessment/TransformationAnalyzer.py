@@ -95,11 +95,11 @@ INVARIANTS:
 from sympy import simplify, expand, factor, cancel
 import re
 
-import Transformation
+import transformation_assessment.Transformation as Transformation
 
-from Operation import Operation
-from EquationTransitionResult import EquationTransitionResult
-from ExpressionTransitionResult import ExpressionTransitionResult
+from assignment_taxonomy.Operation import Operation
+from transformation_assessment.EquationTransitionResult import EquationTransitionResult
+from transformation_assessment.ExpressionTransitionResult import ExpressionTransitionResult
 import logging
 
 logger = logging.getLogger(__name__)

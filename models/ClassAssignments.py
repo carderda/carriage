@@ -76,15 +76,16 @@ import re
 import os
 import logging
 
-from ProcessRawSectionAssignments import TASK_LINE_RE, _validated_task_kind
+from parsing.ProcessRawSectionAssignments import TASK_LINE_RE, _validated_task_kind
 
 logger = logging.getLogger(__name__)
 
 #################################################################################
 #                                                                       READ FILE
 def read_file(path):
-    base_dir = os.path.dirname(__file__) # directory of this .py file
-    full_path = os.path.join(base_dir, path)
+    # Resolve paths from repo root so module relocation under models/ stays stable.
+    repo_root = os.path.dirname(os.path.dirname(__file__))
+    full_path = os.path.join(repo_root, path)
 
     with open(full_path, "r") as f:
         return f.read().splitlines()

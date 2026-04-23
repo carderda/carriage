@@ -152,7 +152,7 @@ from sympy import simplify
 from sympy import expand
 
 from sympy.parsing.sympy_parser import parse_expr
-from Expression import Expression
+from math_engine.Expression import Expression
 
 from datetime import datetime
 

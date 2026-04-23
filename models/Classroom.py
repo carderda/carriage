@@ -1,7 +1,7 @@
 # CARGO_GG                                                             Classroom
 
-from StudentAssignment import StudentAssignment
-from Student import Student
+from models.StudentAssignment import StudentAssignment
+from models.Student import Student
 import logging
 
 logger = logging.getLogger(__name__)

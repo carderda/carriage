@@ -18,11 +18,11 @@ flowchart LR
     P[ProcessRawSectionAssignments]
   end
   subgraph grade["Grade"]
-    S[SectionGradebook]
+    SG[SectionGradebook]
     C[Classroom]
     SA[StudentAssignment]
     Pr[Problem]
-    St[Step / Equation / Expression]
+    S[Step / Equation / Expression]
     TA[TransformationAnalyzer]
     PM[ProcessedMistakes]
   end
@@ -30,13 +30,13 @@ flowchart LR
     X[ExcelReport]
   end
   A --> P
-  R --> S
-  P --> S
-  S --> C
+  R --> SG
+  P --> SG
+  SG --> C
   C --> SA
   SA --> Pr
-  Pr --> St
-  St --> TA
+  Pr --> S
+  S --> TA
   TA --> PM
   C --> X
 ```
