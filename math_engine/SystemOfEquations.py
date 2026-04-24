@@ -16,8 +16,12 @@ class SystemOfEquations:
         self.print_flag = print_flag
         self.system_str = self._normalize_input(system_input)
         self.equations = self._parse_equations()
-        if len(self.equations) < 2:
-            raise ValueError("SYSTEM MUST CONTAIN AT LEAST TWO EQUATIONS")
+        if len(self.equations) < 1:
+            raise ValueError("SYSTEM MUST CONTAIN AT LEAST ONE EQUATION")
+        # phase switch support: once work collapses to one equation, downstream
+        # logic can treat it as single-equation solving mode.
+        self.mode = "single_equation" if len(self.equations) == 1 else "system"
+        self._solution_signature_cache = None
 
     def _normalize_input(self, system_input):
         if isinstance(system_input, list):
@@ -52,8 +56,15 @@ class SystemOfEquations:
             strategy_hint: "substitution" | "elimination" | "unknown"
             details: dict (includes equation_transitions, attribution hint)
         """
+        mode_transition = self._mode_transition(next_system)
         validity = self.solution_sets_match(next_system)
-        substitution = self._looks_like_substitution_transition(next_system)
+        solved_term_candidates = self._solved_term_candidates()
+        substitution = self._looks_like_substitution_transition(
+            next_system, solved_term_candidates=solved_term_candidates
+        )
+        deferred_substitution = self._has_deferred_substitution(
+            next_system, solved_term_candidates=solved_term_candidates
+        )
         elimination = self._looks_like_elimination_transition(next_system)
 
         equation_transitions = self._equation_transition_results(
@@ -69,6 +80,8 @@ class SystemOfEquations:
             strategy = "substitution"
         elif elimination:
             strategy = "elimination"
+        elif mode_transition["to_mode"] == "single_equation":
+            strategy = "reduce_to_single_equation"
         else:
             strategy = "unknown"
 
@@ -84,7 +97,17 @@ class SystemOfEquations:
             "validity": validity,
             "strategy_hint": strategy,
             "details": {
+                "from_mode": mode_transition["from_mode"],
+                "to_mode": mode_transition["to_mode"],
+                "mode_switched": mode_transition["switched"],
+                "phase_transition": (
+                    "system_to_single_equation"
+                    if mode_transition["from_mode"] == "system"
+                    and mode_transition["to_mode"] == "single_equation"
+                    else None
+                ),
                 "substitution_signal": substitution,
+                "deferred_substitution_signal": deferred_substitution,
                 "elimination_signal": elimination,
                 "elimination_from_operation_layer": elimination_from_ops,
                 "equation_transitions": [r.to_dict() for r in equation_transitions],
@@ -110,14 +133,23 @@ class SystemOfEquations:
 
     def _elimination_signal_from_operations(self, equation_transitions):
         """
-        Heuristic: multiple add_term / multiply on equation-line work often aligns
-        with elimination setup (scaling / adding to cancel).
+        Heuristic for elimination setup should be conservative:
+        - do NOT treat add_term alone as elimination (often substitution prep),
+        - look for scaling operations (multiply/divide) across multiple equation
+          transitions, which more strongly indicates elimination setup.
         """
         if len(equation_transitions) < 2:
             return False
-        op_types = {r.operation_type for r in equation_transitions if r.operation_type}
-        interesting = op_types.intersection({"add_term", "multiply", "divide"})
-        return len(interesting) >= 1 and len(equation_transitions) >= 2
+
+        op_types = [r.operation_type for r in equation_transitions if r.operation_type]
+        scaling_ops = [op for op in op_types if op in {"multiply", "divide"}]
+
+        # Require at least two scaling operations in the same system transition;
+        # this approximates "scaled equations to align coefficients before canceling".
+        if len(scaling_ops) >= 2:
+            return True
+
+        return False
 
     def _attribution_hint(self, any_equation_rewrite_issue, strategy_signal):
         if any_equation_rewrite_issue and strategy_signal:
@@ -135,6 +167,11 @@ class SystemOfEquations:
             False -> different solved system
             None  -> undecidable by current solver path
         """
+        if self.mode == "single_equation" or other.mode == "single_equation":
+            # Once the system collapses to one equation, exact system-level
+            # equivalence is not directly comparable here.
+            return None
+
         if len(self.equations) != len(other.equations):
             return False
 
@@ -148,6 +185,8 @@ class SystemOfEquations:
         return self._pairwise_equivalent_up_to_permutation(other)
 
     def _solution_signature(self):
+        if self._solution_signature_cache is not None:
+            return self._solution_signature_cache
         try:
             system_equations = [eq.sympy_equation for eq in self.equations]
             all_vars = sorted(
@@ -159,7 +198,8 @@ class SystemOfEquations:
             for soln in solved:
                 items = tuple(sorted((str(k), str(v)) for k, v in soln.items()))
                 normalized.append(items)
-            return tuple(sorted(normalized))
+            self._solution_signature_cache = tuple(sorted(normalized))
+            return self._solution_signature_cache
         except Exception:
             return None
 
@@ -179,9 +219,11 @@ class SystemOfEquations:
             unmatched.pop(match_i)
         return True
 
-    def _looks_like_substitution_transition(self, next_system):
+    def _looks_like_substitution_transition(self, next_system, solved_term_candidates=None):
         solved_vars = self._variables_solved_for_in_any_equation()
-        if not solved_vars:
+        if solved_term_candidates is None:
+            solved_term_candidates = self._solved_term_candidates()
+        if not solved_vars and not solved_term_candidates:
             return False
 
         # Substitution usually reduces appearance of at least one solved variable
@@ -189,7 +231,34 @@ class SystemOfEquations:
         for var in solved_vars:
             if self._var_occurrence_count(var) > next_system._var_occurrence_count(var):
                 return True
+
+        # Support substitutions of isolated non-unit terms (e.g., 2x = 8-4y then
+        # substitute into another equation containing 2x).
+        #
+        # Important: only count disappearance from dependent equations, not from
+        # the source equation itself. This avoids false positives for algebraic
+        # simplification like 2x = 4y+8 -> x = 2y+4 before substitution is used.
+        for candidate in solved_term_candidates:
+            term = candidate["term"]
+            for dep_idx in candidate["dependent_indices"]:
+                if dep_idx >= len(next_system.equations):
+                    continue
+                before = self._term_occurrence_count_in_equation(
+                    self.equations[dep_idx], term
+                )
+                after = self._term_occurrence_count_in_equation(
+                    next_system.equations[dep_idx], term
+                )
+                if before > after:
+                    return True
         return False
+
+    def _mode_transition(self, next_system):
+        return {
+            "from_mode": self.mode,
+            "to_mode": next_system.mode,
+            "switched": self.mode != next_system.mode,
+        }
 
     def _variables_solved_for_in_any_equation(self):
         solved_vars = set()
@@ -201,6 +270,48 @@ class SystemOfEquations:
                 except Exception:
                     continue
         return solved_vars
+
+    def _solved_term_candidates(self):
+        """
+        Build substitution candidates of the form:
+            {
+                "term": <sympy term>,
+                "source_index": i,            # equation solved for this term
+                "dependent_indices": [j, ...] # other equations containing term
+            }
+        """
+        candidates = []
+        seen = set()
+
+        for i, source_eq in enumerate(self.equations):
+            for j, other_eq in enumerate(self.equations):
+                if i == j:
+                    continue
+                for term in other_eq.terms_lhs + other_eq.terms_rhs:
+                    try:
+                        if not source_eq.determine_if_solved_for_term(term):
+                            continue
+                    except Exception:
+                        continue
+
+                    key = (str(term), i)
+                    if key in seen:
+                        for c in candidates:
+                            if c["source_index"] == i and str(c["term"]) == str(term):
+                                if j not in c["dependent_indices"]:
+                                    c["dependent_indices"].append(j)
+                                break
+                        continue
+
+                    seen.add(key)
+                    candidates.append(
+                        {
+                            "term": term,
+                            "source_index": i,
+                            "dependent_indices": [j],
+                        }
+                    )
+        return candidates
 
     def _looks_like_elimination_transition(self, next_system):
         candidate_vars = self._elimination_candidate_vars()
@@ -240,6 +351,44 @@ class SystemOfEquations:
             if var in eq.vars:
                 total += 1
         return total
+
+    def _term_occurrence_count_in_equation(self, equation, target_term):
+        total = 0
+        for term in equation.terms_lhs + equation.terms_rhs:
+            try:
+                if simplify(term - target_term) == 0:
+                    total += 1
+            except Exception:
+                continue
+        return total
+
+    def _has_deferred_substitution(self, next_system, solved_term_candidates=None):
+        """
+        Efficiency signal:
+        - a solved-for-term candidate exists, but
+        - substitution is not yet applied in dependent equation(s).
+        """
+        if solved_term_candidates is None:
+            solved_term_candidates = self._solved_term_candidates()
+        if not solved_term_candidates:
+            return False
+
+        if self._looks_like_substitution_transition(
+            next_system, solved_term_candidates=solved_term_candidates
+        ):
+            return False
+
+        for candidate in solved_term_candidates:
+            term = candidate["term"]
+            for dep_idx in candidate["dependent_indices"]:
+                if dep_idx >= len(next_system.equations):
+                    continue
+                after = self._term_occurrence_count_in_equation(
+                    next_system.equations[dep_idx], term
+                )
+                if after > 0:
+                    return True
+        return False
 
     def __str__(self):
         return self.system_str

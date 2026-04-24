@@ -391,6 +391,58 @@ class Equation:
         # eq.rhs == x
         return (self.lhs == var and var not in self.rhs.free_symbols) or\
                (self.rhs == var and var not in self.lhs.free_symbols)
+
+    def determine_if_solved_for_term(self, term):
+        """
+        True iff this equation isolates the provided term on exactly one side.
+
+        Examples:
+            2*x = 8 - 4*y  -> solved for term 2*x (True)
+            x = 5          -> solved for term x (True)
+            4*x + 8*y = 16 -> solved for term 4*x (False)
+        """
+        if term is None:
+            return False
+
+        try:
+            term_expr = self._coerce_term_to_sympy(term)
+        except Exception:
+            return False
+
+        # We only treat algebraic terms with at least one symbol as "solvable terms".
+        # Constants are not useful for substitution detection in system workflows.
+        if not getattr(term_expr, "free_symbols", set()):
+            return False
+
+        try:
+            lhs_is_term = simplify(self.lhs - term_expr) == 0
+            rhs_is_term = simplify(self.rhs - term_expr) == 0
+        except Exception:
+            return False
+
+        # Solved-for-term means:
+        # 1) one full side is exactly the target term (e.g. 2*x),
+        # 2) the opposite side has no term containing that term's variable(s).
+        if lhs_is_term and not rhs_is_term:
+            return not self._side_terms_contain_any_symbols(self.terms_rhs, term_expr.free_symbols)
+        if rhs_is_term and not lhs_is_term:
+            return not self._side_terms_contain_any_symbols(self.terms_lhs, term_expr.free_symbols)
+        return False
+
+    def _coerce_term_to_sympy(self, term):
+        if hasattr(term, "free_symbols"):
+            return term
+        text = str(term).strip()
+        if not text:
+            raise ValueError("empty term")
+        text = re.sub(r'(\d)([a-zA-Z])', r'\1*\2', text)
+        return parse_expr(text)
+
+    def _side_terms_contain_any_symbols(self, side_terms, symbols):
+        for candidate in side_terms:
+            if not candidate.free_symbols.isdisjoint(symbols):
+                return True
+        return False
         
     def __str__(self):
         return f"{self.equation_str}"
