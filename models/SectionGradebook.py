@@ -421,6 +421,33 @@ class SectionGradebook:
             base, CANONICAL_EXPECTATIONS_BY_TASK.get(task_kind, {})
         )
 
+    def _normalize_expected_edges(self, expected):
+        """
+        Backward-compatible expectation parser.
+
+        Supported formats:
+        - list[str]  (legacy): full expected edge set
+        - dict:
+            {
+              "first causal": [ ... ],
+              "downstream": [ ... ]
+            }
+        """
+        if expected is None:
+            return {"all": [], "first causal": [], "downstream": []}
+
+        if isinstance(expected, dict):
+            causal = list(expected.get("first causal", []) or [])
+            downstream = list(expected.get("downstream", []) or [])
+            return {
+                "all": first_causal + downstream,
+                "first causal": first_causal,
+                "downstream": downstream,
+            }
+
+        expected_list = list(expected)
+        return {"all": expected_list, "first causal": [], "downstream": []}
+
     def print_canonical_expectation_diagnostics(self):
         """
         Print an expected-vs-detected comparison for canonical section data.
@@ -442,14 +469,21 @@ class SectionGradebook:
                         tk = problem.task_kind or "unknown"
                         expectations = self._expectations_dict_for_diagnostics(tk)
                         key = (assignment.name, problem_num)
-                        expected = expectations.get(key)
-                        if expected is None:
+                        expected_raw = expectations.get(key)
+                        if expected_raw is None:
                             continue
 
                         detected = []
+                        detected_display = []
                         for step in problem.processed_mistakes:
-                            step_next = step.next.raw_step if step.next else "<NO NEXT STEP>"
-                            detected.append(f"{step.raw_step} -> {step_next}")
+                            detected.append(problem.diagnostic_transition_key_for_step(step))
+                            detected_display.append(
+                                problem.diagnostic_transition_display_for_step(step)
+                            )
+
+                        detected_by_role = problem.diagnostic_detected_mistake_edges_by_role()
+                        expected_parsed = self._normalize_expected_edges(expected_raw)
+                        expected = expected_parsed["all"]
 
                         expected_set = set(expected)
                         detected_set = set(detected)
@@ -470,12 +504,27 @@ class SectionGradebook:
                             f"[{tk}]: {status}"
                         )
                         print(f"  expected mistakes ({len(expected)}): {expected if expected else ['<none>']}")
-                        print(f"  detected mistakes ({len(detected)}): {detected if detected else ['<none>']}")
+                        print(
+                            f"  detected mistakes ({len(detected)}): "
+                            f"{detected_display if detected_display else ['<none>']}"
+                        )
 
                         if missed:
                             print(f"  MISSED expected mistakes: {missed}")
                         if false_positives:
                             print(f"  FALSE POSITIVE mistakes: {false_positives}")
+
+                        if expected_parsed["causal"] or expected_parsed["downstream"]:
+                            print(
+                                "  expected causal/downstream: "
+                                f"{expected_parsed['causal'] if expected_parsed['causal'] else ['<none>']} / "
+                                f"{expected_parsed['downstream'] if expected_parsed['downstream'] else ['<none>']}"
+                            )
+                            print(
+                                "  detected causal/downstream: "
+                                f"{detected_by_role['causal'] if detected_by_role['causal'] else ['<none>']} / "
+                                f"{detected_by_role['downstream'] if detected_by_role['downstream'] else ['<none>']}"
+                            )
 
                         if not expected and detected:
                             print("  NOTE: Correct work was flagged as incorrect.")

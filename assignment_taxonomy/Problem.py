@@ -810,6 +810,113 @@ class Problem:
                 f"mistake Prob{pn} Step{step.num}: {step.raw_step} -> {nxt} ; {tag}"
             )
         return fragments
+
+    def diagnostic_transition_key_for_step(self, step):
+        """Canonical key used for expectation matching in diagnostics."""
+        T = getattr(step, "transformation_to_next_step", None)
+        if T is not None and getattr(T, "step_b", None) is not None:
+            nxt = T.step_b.raw_step
+        else:
+            nxt = step.next.raw_step if step.next else "<NO NEXT STEP>"
+        return f"{step.raw_step} -> {nxt}"
+
+    def diagnostic_detected_mistake_edges(self):
+        """
+        Canonical detected mistake edges in chronological order.
+        """
+        return [
+            self.diagnostic_transition_key_for_step(step)
+            for step in self.processed_mistakes
+        ]
+
+    def diagnostic_detected_mistake_edges_by_role(self):
+        """
+        Partition detected mistakes into:
+        - causal: first detected student-caused edge (S -> S*)
+        - downstream: later departures from the student branch (S* -> S**, ...)
+        """
+        edges = self.diagnostic_detected_mistake_edges()
+        if not edges:
+            return {"causal": [], "downstream": []}
+        return {"causal": [edges[0]], "downstream": edges[1:]}
+
+    def diagnostic_transition_display_for_step(self, step):
+        """
+        Teacher-facing transition display.
+
+        - non-SOE tasks: same as canonical key.
+        - SOE tasks:
+            * single-track rewrite: "eq -> eq"
+            * derived system-combine step: "eq1 ; eq2 -> new_eq"
+        """
+        T = getattr(step, "transformation_to_next_step", None)
+        nxt = getattr(T, "step_b", None) if T is not None else step.next
+        if nxt is None:
+            return f"{step.raw_step} -> <NO NEXT STEP>"
+
+        display_builder_by_form = {
+            "system": self._system_context_transition_label,
+        }
+        builder = display_builder_by_form.get(self.problem_form)
+        if builder is None:
+            return self.diagnostic_transition_key_for_step(step)
+
+        label = builder(step, nxt)
+        return label if label else self.diagnostic_transition_key_for_step(step)
+
+    def _system_context_transition_label(self, step, nxt):
+        """
+        Build a richer display label for SOE combine/substitution transitions.
+
+        If next step is the first line in a *new* track, we treat it as a
+        cross-equation derived step and show the two most recent active
+        equations from other tracks:
+            "eqA ; eqB -> derived_eq"
+        """
+        next_track = getattr(nxt, "system_track_id", None)
+        if next_track is None:
+            return None
+
+        # first appearance index for each track
+        first_step_num_by_track = {}
+        for s in self.steps:
+            tid = getattr(s, "system_track_id", None)
+            if tid is None:
+                continue
+            n = getattr(s, "num", None)
+            if n is None:
+                continue
+            if tid not in first_step_num_by_track or n < first_step_num_by_track[tid]:
+                first_step_num_by_track[tid] = n
+
+        next_num = getattr(nxt, "num", None)
+        if next_num is None:
+            return None
+
+        # If next step is not introducing a new track, keep simple edge display.
+        if first_step_num_by_track.get(next_track) != next_num:
+            return None
+
+        # Gather latest active equation per *other* track before the derived step.
+        latest_by_track = {}
+        for s in self.steps:
+            s_num = getattr(s, "num", None)
+            tid = getattr(s, "system_track_id", None)
+            if s_num is None or tid is None:
+                continue
+            if s_num >= next_num:
+                continue
+            if tid == next_track:
+                continue
+            latest_by_track[tid] = s
+
+        latest_steps = sorted(latest_by_track.values(), key=lambda x: x.num)
+        if len(latest_steps) < 2:
+            return None
+
+        eq_a = latest_steps[-2].raw_step
+        eq_b = latest_steps[-1].raw_step
+        return f"{eq_a} ; {eq_b} -> {nxt.raw_step}"
         
     def summary(self):
         """"

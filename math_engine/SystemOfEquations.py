@@ -129,6 +129,7 @@ class SystemOfEquations:
             if eq_a is None or eq_b is None:
                 continue
             results.append(analyze_equation_transition(eq_a, eq_b))
+            print(analyze_equation_transition(eq_a, eq_b))
         return results
 
     def _elimination_signal_from_operations(self, equation_transitions):

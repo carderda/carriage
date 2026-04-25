@@ -397,9 +397,10 @@ class Equation:
         True iff this equation isolates the provided term on exactly one side.
 
         Examples:
-            2*x = 8 - 4*y  -> solved for term 2*x (True)
-            x = 5          -> solved for term x (True)
-            4*x + 8*y = 16 -> solved for term 4*x (False)
+            2*x = 8 - 4*y       -> solved for term 2*x (True)
+            x = 5               -> solved for term x (True)
+            4*x + 8*y = 16      -> solved for term 4*x (False)
+            2*x = 8 - 4*y + x   -> solved for term 2x (False)
         """
         if term is None:
             return False
@@ -422,7 +423,7 @@ class Equation:
 
         # Solved-for-term means:
         # 1) one full side is exactly the target term (e.g. 2*x),
-        # 2) the opposite side has no term containing that term's variable(s).
+        # 2) the opposite side has no term containing that term's variable.
         if lhs_is_term and not rhs_is_term:
             return not self._side_terms_contain_any_symbols(self.terms_rhs, term_expr.free_symbols)
         if rhs_is_term and not lhs_is_term:

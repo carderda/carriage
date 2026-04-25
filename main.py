@@ -6,7 +6,7 @@ import logging
 import os
 import time
 
-TARGET_FILE = "data/algI_raw_section_assignments/SAMPLE_ASSIGNMENT.txt"
+TARGET_FILE = "data/algI_raw_section_assignments/solve_system_of_equations.txt"
 
 
 def _parse_args():
@@ -44,7 +44,7 @@ def main():
 
     if args.quiet:
         print(
-            "Loading libraries and gradebook (cold start is often ~10–25s; SymPy dominates)…",
+            "Loading libraries and gradebook (cold start is often ~5-10s; SymPy dominates)…",
             flush=True,
         )
 
