@@ -24,6 +24,11 @@ def _parse_args():
         action="store_true",
         help="DEBUG logging everywhere that respects the log level (very noisy).",
     )
+    p.add_argument(
+        "--soe-debug",
+        action="store_true",
+        help="Print read-only system-equation attribution traces for mismatches.",
+    )
     return p.parse_args()
 
 
@@ -58,12 +63,18 @@ def main():
         print(f"gradebook built: {time.time() - start:.2f}s")
         print(section_gradebook)
 
+    diagnostics_start = time.time()
     if not args.quiet:
-        section_gradebook.print_canonical_expectation_diagnostics()
+        section_gradebook.print_canonical_expectation_diagnostics(
+            debug_system=args.soe_debug
+        )
+        print(f"diagnostics done: {time.time() - diagnostics_start:.2f}s")
 
+    report_start = time.time()
     section_gradebook.full_report()
 
     if not args.quiet:
+        print(f"report generation done: {time.time() - report_start:.2f}s")
         print(f"full report done: {time.time() - start:.2f}s")
 
     base = os.path.dirname(os.path.abspath(__file__))

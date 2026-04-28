@@ -128,7 +128,9 @@ import transformation_assessment.Transformation as Transformation
 from mistake_processing.ProcessedMistakes import ProcessedMistakes
 
 from assignment_taxonomy.Step import Step
+from assignment_taxonomy.problem_soe_diagnostics import ProblemSOEDiagnostics
 from tasks.MathTask import build_math_task, normalize_task_kind
+from math_engine.SystemOfEquations import SystemOfEquations
 
 import re
 from sympy import expand, simplify
@@ -180,6 +182,8 @@ class Problem:
         self.link_steps()
         self.system_tracks = {}
         self.system_step_timeline = []
+        self.system_trace = {}
+        self.soe_diagnostics = ProblemSOEDiagnostics(self)
 
         i = 0
         for step in self.steps:
@@ -188,6 +192,7 @@ class Problem:
             step.transformation_to_next_step = None
 
         if self.task_kind == "solve_system_of_equations":
+            self.system_trace = self._build_system_trace()
             self.system_tracks = self._build_system_tracks()
             self._attach_track_transformations()
             self.system_step_timeline = self._build_system_step_timeline()
@@ -364,105 +369,50 @@ class Problem:
 
             step.update_transformation_to_next_step(analyzer.transformation)
 
+    def _build_system_trace(self):
+        records = []
+        for step in self.steps:
+            records.append(
+                {
+                    "step_num": getattr(step, "num", None),
+                    "raw_step": step.raw_step,
+                    "equation": getattr(step, "equation", None),
+                }
+            )
+        return SystemOfEquations.build_work_trace(
+            records, new_track_min_score=self.SYSTEM_NEW_TRACK_MIN_SCORE
+        )
+
     def _build_system_tracks(self):
         tracks = {}
-        track_tails = {}
-        next_track_id = 1
-
-        for step in self.steps:
-            if not step.equation:
-                continue
-
-            if not track_tails:
-                track_id = next_track_id
-                next_track_id += 1
-            elif len(track_tails) == 1:
-                # Bootstrap behavior: the second substantive equation in a system
-                # is usually the other given equation, not an update to track 1.
-                # Keep it separate unless it is genuinely equivalent.
-                # hello but what if it's a SOE with infinitely many solutions?
-                only_track_id, only_tail = next(iter(track_tails.items()))
-                try:
-                    equivalent_to_only_track = step.equation.is_equivalent_to(only_tail.equation)
-                except Exception:
-                    equivalent_to_only_track = False
-                if not equivalent_to_only_track:
-                    track_id = next_track_id
-                    next_track_id += 1
-                else:
-                    track_id = only_track_id
-            else:
-                track_id, best_score = self._best_system_track(step, track_tails)
-                # If nothing looks related enough, start a new equation track.
-                # This allows derived equations (e.g. substitution/elimination
-                # result lines) to branch into a 3rd track while preserving
-                # chronological step order in self.steps.
-                if best_score < self.SYSTEM_NEW_TRACK_MIN_SCORE:
-                    track_id = next_track_id
-                    next_track_id += 1
-
-            step.system_track_id = track_id
-            tracks.setdefault(track_id, []).append(step)
-            track_tails[track_id] = step
-
+        step_by_num = {
+            getattr(step, "num", None): step for step in self.steps if getattr(step, "num", None) is not None
+        }
+        for track_id, step_nums in self.system_trace.get("tracks_by_track_id", {}).items():
+            tracks[track_id] = [
+                step_by_num[n] for n in step_nums if n in step_by_num
+            ]
         return tracks
 
-    def _best_system_track(self, step, track_tails):
-        best_track_id = None
-        best_score = -10**9
-
-        for track_id, tail_step in track_tails.items():
-            score = self._score_equation_similarity(step.equation, tail_step.equation)
-            if score > best_score:
-                best_score = score
-                best_track_id = track_id
-
-        return best_track_id, best_score
-
-    # determining whether a given equation is part of track A or track B
-    # hello could implement zero_form similarity idea, but then this could undermine mistake identification
-    def _score_equation_similarity(self, eq_a, eq_b):
-        score = 0
-
-        if eq_a.vars == eq_b.vars:
-            score += 3
-        elif eq_a.vars.intersection(eq_b.vars):
-            score += 1
-        else:
-            score -= 3
-
-        try:
-            if eq_a.is_equivalent_to(eq_b):
-                score += 2
-        except Exception:
-            pass
-
-        try:
-            if simplify(eq_a.lhs - eq_b.lhs) == 0:
-                score += 1
-            if simplify(eq_a.rhs - eq_b.rhs) == 0:
-                score += 1
-        except Exception:
-            pass
-
-        return score
-
     def _attach_track_transformations(self):
+        step_by_num = {
+            getattr(step, "num", None): step for step in self.steps if getattr(step, "num", None) is not None
+        }
+
+        for step in self.steps:
+            step.transformation_to_next_step = None
+
         for track_id, track_steps in self.system_tracks.items():
-            for step in track_steps:
-                step.transformation_to_next_step = None
-                step.system_track_prev = None
-                step.system_track_next = None
-
-            for i in range(len(track_steps) - 1):
-                step_a = track_steps[i]
-                step_b = track_steps[i + 1]
-                step_b.system_track_prev = step_a
-                step_a.system_track_next = step_b
-
-                if not step_a.equation or not step_b.equation:
+            for step_a in track_steps:
+                step_num = getattr(step_a, "num", None)
+                if step_num is None:
                     continue
-
+                nxt_num = self._track_next_step_num(step_num)
+                if nxt_num is None:
+                    continue
+                step_b = step_by_num.get(nxt_num)
+                if step_b is None or not step_a.equation or not step_b.equation:
+                    continue
                 analyzer = TransformationAnalyzer.EquationTransformationAnalyzer(step_a, step_b)
                 step_a.update_transformation_to_next_step(analyzer.transformation)
 
@@ -477,12 +427,13 @@ class Problem:
         """
         timeline = []
         for step in self.steps:
+            step_num = getattr(step, "num", None)
             event = {
-                "step_num": getattr(step, "num", None),
+                "step_num": step_num,
                 "raw_step": step.raw_step,
-                "track_id": getattr(step, "system_track_id", None),
-                "track_prev_step_num": getattr(getattr(step, "system_track_prev", None), "num", None),
-                "track_next_step_num": getattr(getattr(step, "system_track_next", None), "num", None),
+                "track_id": self._track_id_for_step_num(step_num),
+                "track_prev_step_num": self._track_prev_step_num(step_num),
+                "track_next_step_num": self._track_next_step_num(step_num),
                 "transition_to_next_in_track": None,
             }
 
@@ -865,58 +816,54 @@ class Problem:
         return label if label else self.diagnostic_transition_key_for_step(step)
 
     def _system_context_transition_label(self, step, nxt):
-        """
-        Build a richer display label for SOE combine/substitution transitions.
+        return self.soe_diagnostics.system_context_transition_label(step, nxt)
 
-        If next step is the first line in a *new* track, we treat it as a
-        cross-equation derived step and show the two most recent active
-        equations from other tracks:
-            "eqA ; eqB -> derived_eq"
-        """
-        next_track = getattr(nxt, "system_track_id", None)
-        if next_track is None:
+    def _is_symbolic_solve_rewrite_edge(self, step, nxt):
+        return self.soe_diagnostics.is_symbolic_solve_rewrite_edge(step, nxt)
+
+    def _system_derived_attribution_for_transition(self, step, nxt):
+        return self.soe_diagnostics.system_derived_attribution_for_transition(step, nxt)
+
+    def diagnostic_system_mistake_trace(self):
+        return self.soe_diagnostics.diagnostic_system_mistake_trace()
+
+    def _track_id_for_step(self, step):
+        step_num = getattr(step, "num", None)
+        return self._track_id_for_step_num(step_num)
+
+    def _track_id_for_step_num(self, step_num):
+        if step_num is None:
             return None
+        return self.system_trace.get("track_by_step_num", {}).get(step_num)
 
-        # first appearance index for each track
-        first_step_num_by_track = {}
-        for s in self.steps:
-            tid = getattr(s, "system_track_id", None)
-            if tid is None:
-                continue
-            n = getattr(s, "num", None)
-            if n is None:
-                continue
-            if tid not in first_step_num_by_track or n < first_step_num_by_track[tid]:
-                first_step_num_by_track[tid] = n
-
-        next_num = getattr(nxt, "num", None)
-        if next_num is None:
+    def _track_prev_step_num(self, step_num):
+        if step_num is None:
             return None
+        return self.system_trace.get(
+            "track_prev_step_num_by_step_num", {}
+        ).get(step_num)
 
-        # If next step is not introducing a new track, keep simple edge display.
-        if first_step_num_by_track.get(next_track) != next_num:
+    def _track_next_step_num(self, step_num):
+        if step_num is None:
             return None
+        return self.system_trace.get(
+            "track_next_step_num_by_step_num", {}
+        ).get(step_num)
 
-        # Gather latest active equation per *other* track before the derived step.
-        latest_by_track = {}
-        for s in self.steps:
-            s_num = getattr(s, "num", None)
-            tid = getattr(s, "system_track_id", None)
-            if s_num is None or tid is None:
-                continue
-            if s_num >= next_num:
-                continue
-            if tid == next_track:
-                continue
-            latest_by_track[tid] = s
+    def diagnostic_inferred_system_mistake_edges(self):
+        return self.soe_diagnostics.diagnostic_inferred_system_mistake_edges()
 
-        latest_steps = sorted(latest_by_track.values(), key=lambda x: x.num)
-        if len(latest_steps) < 2:
-            return None
+    def _infer_bad_derived_system_edges(self):
+        return self.soe_diagnostics.infer_bad_derived_system_edges()
 
-        eq_a = latest_steps[-2].raw_step
-        eq_b = latest_steps[-1].raw_step
-        return f"{eq_a} ; {eq_b} -> {nxt.raw_step}"
+    def _system_single_variable_assignment(self, equation):
+        return self.soe_diagnostics.system_single_variable_assignment(equation)
+
+    def _system_source_steps_for_derived_track_start(self, derived_step):
+        return self.soe_diagnostics.system_source_steps_for_derived_track_start(derived_step)
+
+    def _system_label_for_derived_track_start(self, derived_step):
+        return self.soe_diagnostics.system_label_for_derived_track_start(derived_step)
         
     def summary(self):
         """"

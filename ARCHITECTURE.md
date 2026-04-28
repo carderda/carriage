@@ -1,6 +1,6 @@
 # CargoGetGraded — architecture (one page)
 
-This doc is the **spine** of the repo: how data moves from a text export to Excel. Package-level modules own the canonical implementation; a few legacy root imports may still exist as compatibility shims.
+This doc is the **spine** of the repo: how data moves from a text export to Excel. Package-level modules own the canonical implementation.
 
 **Scope:** Work arrives as **LaTeX** (e.g. after OCR). This codebase does **not** perform OCR or host a teacher UI; it grades structured text and writes **`.xlsx`** under `outputs/`.
 

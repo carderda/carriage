@@ -35,6 +35,226 @@ class SystemOfEquations:
         equations = [Equation(p, print_flag=self.print_flag) for p in parts]
         return equations
 
+    @classmethod
+    def build_work_trace(cls, step_items, new_track_min_score=3):
+        """
+        Build SOE track/attribution metadata from ordered step records.
+
+        step_items shape:
+          [{"step_num": int, "raw_step": str, "equation": Equation|None}, ...]
+        """
+        equation_steps = [s for s in step_items if s.get("equation") is not None]
+        if not equation_steps:
+            return {
+                "track_by_step_num": {},
+                "track_prev_step_num_by_step_num": {},
+                "track_next_step_num_by_step_num": {},
+                "tracks_by_track_id": {},
+                "first_step_num_by_track": {},
+                "derived_events_by_step_num": {},
+                "forward_lookup_attribution_by_edge": {},
+            }
+
+        track_by_step_num = {}
+        tracks_by_track_id = {}
+        track_tails = {}
+        next_track_id = 1
+
+        for record in equation_steps:
+            eq = record["equation"]
+            solved_var, solved_rhs = cls._symbolic_solved_form_signature(eq)
+            if not track_tails:
+                track_id = next_track_id
+                next_track_id += 1
+            elif len(track_tails) == 1:
+                # Bootstrap behavior: second substantive equation in a system is
+                # usually the companion equation, not a rewrite of the first.
+                track_id = next_track_id
+                next_track_id += 1
+            else:
+                track_id, best_score = cls._best_track_for_equation(
+                    eq,
+                    track_tails,
+                    solved_var=solved_var,
+                    solved_rhs=solved_rhs,
+                )
+                if best_score < new_track_min_score:
+                    track_id = next_track_id
+                    next_track_id += 1
+
+            step_num = record["step_num"]
+            track_by_step_num[step_num] = track_id
+            tracks_by_track_id.setdefault(track_id, []).append(step_num)
+            track_tails[track_id] = record
+
+        track_prev = {}
+        track_next = {}
+        for _, step_nums in tracks_by_track_id.items():
+            for i, step_num in enumerate(step_nums):
+                track_prev[step_num] = step_nums[i - 1] if i > 0 else None
+                track_next[step_num] = step_nums[i + 1] if i < len(step_nums) - 1 else None
+
+        first_step_num_by_track = {
+            track_id: nums[0] for track_id, nums in tracks_by_track_id.items() if nums
+        }
+
+        step_by_num = {s["step_num"]: s for s in equation_steps}
+        derived_events_by_step_num = {}
+        sorted_nums = sorted(step_by_num.keys())
+        for step_num in sorted_nums:
+            track_id = track_by_step_num.get(step_num)
+            if first_step_num_by_track.get(track_id) != step_num:
+                continue
+
+            latest_by_track = {}
+            for prev_num in sorted_nums:
+                if prev_num >= step_num:
+                    break
+                prev_track = track_by_step_num.get(prev_num)
+                if prev_track is None or prev_track == track_id:
+                    continue
+                latest_by_track[prev_track] = prev_num
+
+            source_step_nums = sorted(latest_by_track.values())
+            if len(source_step_nums) < 2:
+                continue
+            source_step_nums = source_step_nums[-2:]
+            source_equations = [step_by_num[n]["raw_step"] for n in source_step_nums]
+            label = (
+                f"{source_equations[0]} ; {source_equations[1]} -> "
+                f"{step_by_num[step_num]['raw_step']}"
+            )
+            derived_events_by_step_num[step_num] = {
+                "derived_step_num": step_num,
+                "derived_track_id": track_id,
+                "source_step_nums": source_step_nums,
+                "source_equations": source_equations,
+                "label": label,
+            }
+
+        forward_lookup_by_edge = {}
+        for i in range(len(equation_steps) - 1):
+            cur = equation_steps[i]
+            nxt = equation_steps[i + 1]
+            edge_key = (cur["step_num"], nxt["step_num"])
+
+            if nxt["step_num"] in derived_events_by_step_num:
+                evt = derived_events_by_step_num[nxt["step_num"]]
+                forward_lookup_by_edge[edge_key] = {
+                    "mode": "new_track_start",
+                    "derived_step_num": evt["derived_step_num"],
+                    "source_step_nums": list(evt["source_step_nums"]),
+                    "source_equations": list(evt["source_equations"]),
+                    "label": evt["label"],
+                }
+                continue
+
+            for derived_step_num, evt in sorted(derived_events_by_step_num.items()):
+                if derived_step_num <= nxt["step_num"]:
+                    continue
+                src_eqs = set(evt["source_equations"])
+                if cur["raw_step"] in src_eqs or nxt["raw_step"] in src_eqs:
+                    forward_lookup_by_edge[edge_key] = {
+                        "mode": "forward_lookup",
+                        "derived_step_num": evt["derived_step_num"],
+                        "source_step_nums": list(evt["source_step_nums"]),
+                        "source_equations": list(evt["source_equations"]),
+                        "label": evt["label"],
+                    }
+                    break
+
+        return {
+            "track_by_step_num": track_by_step_num,
+            "track_prev_step_num_by_step_num": track_prev,
+            "track_next_step_num_by_step_num": track_next,
+            "tracks_by_track_id": tracks_by_track_id,
+            "first_step_num_by_track": first_step_num_by_track,
+            "derived_events_by_step_num": derived_events_by_step_num,
+            "forward_lookup_attribution_by_edge": forward_lookup_by_edge,
+        }
+
+    @classmethod
+    def _best_track_for_equation(cls, equation, track_tails, solved_var=None, solved_rhs=None):
+        best_track_id = None
+        best_score = -10**9
+        for track_id, tail_record in track_tails.items():
+            score = cls._score_equation_similarity(equation, tail_record["equation"])
+            if solved_var is not None and solved_rhs is not None:
+                rhs_candidate = cls._isolated_rhs_for_var(
+                    tail_record["equation"], solved_var
+                )
+                if rhs_candidate is not None:
+                    try:
+                        diff = simplify(rhs_candidate - solved_rhs)
+                        if diff == 0:
+                            score += 8
+                        elif len(getattr(diff, "free_symbols", set())) == 0:
+                            # same solved variable, close affine form, constant-only
+                            # offset (useful for incorrect but related isolation).
+                            score += 4
+                    except Exception:
+                        pass
+            # Tie-break toward the most recently seen track (later tails appear
+            # later in insertion order), which better matches step chronology.
+            if score >= best_score:
+                best_score = score
+                best_track_id = track_id
+        return best_track_id, best_score
+
+    @staticmethod
+    def _symbolic_solved_form_signature(eq):
+        """
+        Return (var_symbol, rhs_expr) for symbolic solved-form lines like y=x-1.
+        Ignore numeric solved lines like y=3 to avoid over-biasing later steps.
+        """
+        try:
+            if eq.lhs in eq.vars and len(eq.lhs.free_symbols) == 1:
+                rhs = eq.rhs
+                if len(getattr(rhs, "free_symbols", set())) > 0:
+                    return eq.lhs, rhs
+            if eq.rhs in eq.vars and len(eq.rhs.free_symbols) == 1:
+                rhs = eq.lhs
+                if len(getattr(rhs, "free_symbols", set())) > 0:
+                    return eq.rhs, rhs
+        except Exception:
+            return None, None
+        return None, None
+
+    @staticmethod
+    def _isolated_rhs_for_var(eq, target_var):
+        """
+        Best-effort linear isolation of target_var from equation.
+        Returns expression for target_var, or None if unsupported.
+        """
+        try:
+            expr = simplify(eq.lhs - eq.rhs)
+            coeff = simplify(expr.coeff(target_var))
+            if coeff == 0:
+                return None
+            remainder = simplify(expr - coeff * target_var)
+            return simplify(-remainder / coeff)
+        except Exception:
+            return None
+
+    @staticmethod
+    def _score_equation_similarity(eq_a, eq_b):
+        score = 0
+        if eq_a.vars == eq_b.vars:
+            score += 3
+        elif eq_a.vars.intersection(eq_b.vars):
+            score += 1
+        else:
+            score -= 3
+
+        try:
+            if simplify(eq_a.lhs - eq_b.lhs) == 0:
+                score += 1
+            if simplify(eq_a.rhs - eq_b.rhs) == 0:
+                score += 1
+        except Exception:
+            pass
+        return score
+
     def is_equivalent_to(self, other):
         return self.solution_sets_match(other)
 
@@ -129,7 +349,6 @@ class SystemOfEquations:
             if eq_a is None or eq_b is None:
                 continue
             results.append(analyze_equation_transition(eq_a, eq_b))
-            print(analyze_equation_transition(eq_a, eq_b))
         return results
 
     def _elimination_signal_from_operations(self, equation_transitions):

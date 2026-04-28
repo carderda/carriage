@@ -247,13 +247,24 @@ CANONICAL_EXPRESSION_EXPECTATIONS = {
 }
 
 CANONICAL_SYSTEM_EXPECTATIONS = {
-    ("Carol Calculus", 1): ["x+y=10 -> 2x=8"],
-    ("Billie Bijection", 1): ["x=6 -> y=5"],
-    ("Billie Bijection", 2): ["y=x+1 -> 2x+x+1=11"],
-    ("Dave Denominator", 1): ["x-y=2 -> 2x=10"],
+    ("Alex Algebra", 1): [],
+    ("Alex Algebra", 2): [],
+    ("Bob Binomial", 1): [],
+    ("Bob Binomial", 2): [],
+    ("Carol Calculus", 1): ["x+y=10 ; x-y=2 -> 2x=8"],
+    ("Carol Calculus", 2): ["2x+x-1=11 -> 3x=10"],
+    ("Dave Denominator", 1): ["x+y=10 ; x-y=2 -> 2x=10"],
+    ("Dave Denominator", 2): [],
     ("Ellie Exponent", 1): ["6+y=10 -> y=5"],
-    ("Cory Coefficient", 1): ["x=5 -> 5+y=10"],
-    ("Cory Coefficient", 2): ["x=4 -> y=5"],
+    ("Ellie Exponent", 2): [],
+    ("Amanda Arithmetic", 1): [],
+    ("Amanda Arithmetic", 2): [],
+    ("Billie Bijection", 1): ["x+y=10 ; x=6 -> y=5"],
+    ("Billie Bijection", 2): ["x-y=1 -> y=x+1"],
+    ("Cory Coefficient", 1): ["2x=12 -> x=5"],
+    ("Cory Coefficient", 2): ["x-y=1 -> y=x+1", "2x+x+1=11 -> 3x=12"],
+    ("Andy AlJabr", 1): [],
+    ("Andy AlJabr", 2): [],
 }
 
 CANONICAL_BINOMIAL_EXPANSION_EXPECTATIONS = {
@@ -437,7 +448,7 @@ class SectionGradebook:
             return {"all": [], "first causal": [], "downstream": []}
 
         if isinstance(expected, dict):
-            causal = list(expected.get("first causal", []) or [])
+            first_causal = list(expected.get("first causal", []) or [])
             downstream = list(expected.get("downstream", []) or [])
             return {
                 "all": first_causal + downstream,
@@ -448,7 +459,7 @@ class SectionGradebook:
         expected_list = list(expected)
         return {"all": expected_list, "first causal": [], "downstream": []}
 
-    def print_canonical_expectation_diagnostics(self):
+    def print_canonical_expectation_diagnostics(self, debug_system=False):
         """
         Print an expected-vs-detected comparison for canonical section data.
         Uses :data:`FILE_SPECIFIC_CANONICAL_EXPECTATIONS` when the loaded
@@ -476,9 +487,12 @@ class SectionGradebook:
                         detected = []
                         detected_display = []
                         for step in problem.processed_mistakes:
-                            detected.append(problem.diagnostic_transition_key_for_step(step))
                             detected_display.append(
                                 problem.diagnostic_transition_display_for_step(step)
+                            )
+                        if tk == "solve_system_of_equations":
+                            detected_display.extend(
+                                problem.diagnostic_inferred_system_mistake_edges()
                             )
 
                         detected_by_role = problem.diagnostic_detected_mistake_edges_by_role()
@@ -486,7 +500,7 @@ class SectionGradebook:
                         expected = expected_parsed["all"]
 
                         expected_set = set(expected)
-                        detected_set = set(detected)
+                        detected_set = set(detected_display)
                         missed = sorted(expected_set - detected_set)
                         false_positives = sorted(detected_set - expected_set)
                         is_exact = not missed and not false_positives
@@ -496,7 +510,7 @@ class SectionGradebook:
                             exact_matches += 1
                         missed_total += len(missed)
                         false_positive_total += len(false_positives)
-                        total_mistakes_identified += len(detected)
+                        total_mistakes_identified += len(detected_display)
 
                         status = "MATCH" if is_exact else "MISMATCH"
                         print(
@@ -505,7 +519,7 @@ class SectionGradebook:
                         )
                         print(f"  expected mistakes ({len(expected)}): {expected if expected else ['<none>']}")
                         print(
-                            f"  detected mistakes ({len(detected)}): "
+                            f"  detected mistakes ({len(detected_display)}): "
                             f"{detected_display if detected_display else ['<none>']}"
                         )
 
@@ -514,10 +528,10 @@ class SectionGradebook:
                         if false_positives:
                             print(f"  FALSE POSITIVE mistakes: {false_positives}")
 
-                        if expected_parsed["causal"] or expected_parsed["downstream"]:
+                        if expected_parsed["first causal"] or expected_parsed["downstream"]:
                             print(
                                 "  expected causal/downstream: "
-                                f"{expected_parsed['causal'] if expected_parsed['causal'] else ['<none>']} / "
+                                f"{expected_parsed['first causal'] if expected_parsed['first causal'] else ['<none>']} / "
                                 f"{expected_parsed['downstream'] if expected_parsed['downstream'] else ['<none>']}"
                             )
                             print(
@@ -526,10 +540,25 @@ class SectionGradebook:
                                 f"{detected_by_role['downstream'] if detected_by_role['downstream'] else ['<none>']}"
                             )
 
-                        if not expected and detected:
+                        if not expected and detected_display:
                             print("  NOTE: Correct work was flagged as incorrect.")
-                        if expected and not detected:
+                        if expected and not detected_display:
                             print("  NOTE: Expected mistake was not detected.")
+                        if debug_system and tk == "solve_system_of_equations" and not is_exact:
+                            trace_rows = problem.diagnostic_system_mistake_trace()
+                            if trace_rows:
+                                print("  system attribution trace:")
+                                for row in trace_rows:
+                                    print(
+                                        "    "
+                                        f"step {row['step_num']} "
+                                        f"(track {row['step_track']} -> {row['next_track']}): "
+                                        f"raw='{row['raw_edge']}' | "
+                                        f"display='{row['display_edge']}' | "
+                                        f"mode={row['attribution_mode']} | "
+                                        f"derived_step={row['derived_step_num']} | "
+                                        f"sources={row['source_equations'] if row['source_equations'] else ['<none>']}"
+                                    )
 
         print("\n=== CANONICAL TASK CHECK SUMMARY ===")
         print(f"pairs checked: {total}")
