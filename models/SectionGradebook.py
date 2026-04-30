@@ -74,7 +74,6 @@ from assignment_taxonomy.Problem import Problem
 import os
 import re
 import logging
-
 logger = logging.getLogger(__name__)
 
 SECTION_FILE = "data/algI_raw_section_assignments/simplify_expression.txt"
@@ -249,22 +248,31 @@ CANONICAL_EXPRESSION_EXPECTATIONS = {
 CANONICAL_SYSTEM_EXPECTATIONS = {
     ("Alex Algebra", 1): [],
     ("Alex Algebra", 2): [],
+    ("Alex Algebra", 3): [],
     ("Bob Binomial", 1): [],
     ("Bob Binomial", 2): [],
+    ("Bob Binomial", 3): [],
     ("Carol Calculus", 1): ["x+y=10 ; x-y=2 -> 2x=8"],
     ("Carol Calculus", 2): ["2x+x-1=11 -> 3x=10"],
+    ("Carol Calculus", 3): ["2x-15=-11 -> 2x=-4"],
     ("Dave Denominator", 1): ["x+y=10 ; x-y=2 -> 2x=10"],
     ("Dave Denominator", 2): [],
+    ("Dave Denominator", 3): ["6x+9y=-33 ; 6x+8y=-28 -> y=5"],
     ("Ellie Exponent", 1): ["6+y=10 -> y=5"],
     ("Ellie Exponent", 2): [],
+    ("Ellie Exponent", 3): ["3x=-4y-14 -> 2x=-5y-15"],
     ("Amanda Arithmetic", 1): [],
     ("Amanda Arithmetic", 2): [],
+    ("Amanda Arithmetic", 3): [],
     ("Billie Bijection", 1): ["x+y=10 ; x=6 -> y=5"],
     ("Billie Bijection", 2): ["x-y=1 -> y=x+1"],
+    ("Billie Bijection", 3): [],
     ("Cory Coefficient", 1): ["2x=12 -> x=5"],
     ("Cory Coefficient", 2): ["x-y=1 -> y=x+1", "2x+x+1=11 -> 3x=12"],
+    ("Cory Coefficient", 3): [],
     ("Andy AlJabr", 1): [],
     ("Andy AlJabr", 2): [],
+    ("Andy AlJabr", 3): [],
 }
 
 CANONICAL_BINOMIAL_EXPANSION_EXPECTATIONS = {
@@ -361,6 +369,7 @@ CANONICAL_EXPECTATIONS_BY_TASK = {
     "binomial_expansion": CANONICAL_BINOMIAL_EXPANSION_EXPECTATIONS,
     "factor_polynomial": CANONICAL_FACTOR_POLYNOMIAL_EXPECTATIONS,
 }
+
 
 class SectionGradebook:
     def __init__(self, filename=SECTION_FILE, print_flag=False):

@@ -1,7 +1,5 @@
 import re
 from sympy import simplify
-
-
 class ProblemSOEDiagnostics:
     """
     SOE-only diagnostics adapter for Problem.
@@ -20,19 +18,7 @@ class ProblemSOEDiagnostics:
         if attribution["mode"] == "forward_lookup":
             if self.is_symbolic_solve_rewrite_edge(step, nxt):
                 return f"{step.raw_step} -> {nxt.raw_step}"
-            source_steps = attribution.get("source_steps", [])
-            if len(source_steps) >= 2:
-                src_a = source_steps[0].raw_step
-                src_b = source_steps[1].raw_step
-                source_eqs = {src_a, src_b}
-                rhs = src_b.split("=", 1)[1] if "=" in src_b else ""
-                rhs_has_variable = bool(re.search(r"[A-Za-z]", rhs))
-                if (
-                    nxt.raw_step == src_b
-                    and step.raw_step not in source_eqs
-                    and rhs_has_variable
-                ):
-                    return f"{src_a} -> {src_b}"
+            # causal mistaken edge display (step → nxt)
             return f"{step.raw_step} -> {nxt.raw_step}"
 
         if attribution["mode"] == "new_track_start":
@@ -106,6 +92,9 @@ class ProblemSOEDiagnostics:
                 source_eqs = [s.raw_step for s in attribution["source_steps"]]
                 mode = attribution["mode"]
                 derived_num = getattr(attribution["derived_step"], "num", None)
+            assignment_meta = self.problem.system_trace.get(
+                "track_assignment_by_step_num", {}
+            ).get(getattr(step, "num", None), {})
 
             rows.append(
                 {
@@ -117,6 +106,21 @@ class ProblemSOEDiagnostics:
                     "attribution_mode": mode,
                     "derived_step_num": derived_num,
                     "source_equations": source_eqs,
+                    "track_assignment_mode": assignment_meta.get("mode"),
+                    "track_assignment_source_step_num": assignment_meta.get(
+                        "source_step_num"
+                    ),
+                    "fallback_warning": assignment_meta.get("fallback_warning", False),
+                    "fallback_warning_message": assignment_meta.get("warning_message"),
+                    "track_assignment_confidence_score": assignment_meta.get(
+                        "confidence_score"
+                    ),
+                    "track_assignment_confidence_level": assignment_meta.get(
+                        "confidence_level"
+                    ),
+                    "track_assignment_confidence_reasons": assignment_meta.get(
+                        "confidence_reasons", []
+                    ),
                 }
             )
         return rows
@@ -273,6 +277,13 @@ class ProblemSOEDiagnostics:
             src_eq_a = source_steps[0].equation
             src_eq_b = source_steps[1].equation
             derived_eq = derived_step.equation
+            if (
+                len(getattr(src_eq_a, "vars", set()) or set()) < 2
+                or len(getattr(src_eq_b, "vars", set()) or set()) < 2
+            ):
+                # substitution / elimination steps use a single-variable line; combining
+                # those with two-variable rows is not a same-step elimination combine.
+                continue
 
             try:
                 all_vars = sorted(set(src_eq_a.vars).union(src_eq_b.vars), key=lambda v: str(v))
@@ -287,27 +298,77 @@ class ProblemSOEDiagnostics:
             except Exception:
                 continue
 
-            elimination_var = None
-            for v in all_vars:
+            def _coeff_linearity_ok(expr, v):
                 try:
-                    coeff_sum = simplify(expr_a.coeff(v) + expr_b.coeff(v))
-                    if coeff_sum == 0 and simplify(expr_a.coeff(v)) != 0:
-                        elimination_var = v
-                        break
+                    p = expr.as_poly(v)
+                    return p is not None and p.degree() <= 1
                 except Exception:
-                    continue
-            if elimination_var is None:
+                    return False
+
+            def _pair_can_be_elimination_step(ea, eb, vars_):
+                """
+                True if multiplying neither side by constants the student can't see,
+                a single add/sub combine of residuals cancels at least one variable.
+                Covers:
+                - opposing coefficients → ea + eb cancels that variable
+                - equal coefficients → ea - eb cancels that variable
+                """
+                for v in vars_:
+                    if not (_coeff_linearity_ok(ea, v) and _coeff_linearity_ok(eb, v)):
+                        continue
+                    try:
+                        ca = simplify(ea.coeff(v))
+                        cb = simplify(eb.coeff(v))
+                        if ca == 0 or cb == 0:
+                            continue
+                        if simplify(ca + cb) == 0:
+                            return True
+                        if simplify(ca - cb) == 0:
+                            return True
+                    except Exception:
+                        continue
+                return False
+
+            def _equiv_up_to_scalar_multiple(e1, e2):
+                try:
+                    if simplify(e1 - e2) == 0:
+                        return True
+                    if simplify(e1 + e2) == 0:
+                        return True
+                    if simplify(e2) == 0:
+                        return simplify(e1) == 0
+                    q = simplify(e1 / e2)
+                    return not q.free_symbols
+                except Exception:
+                    return False
+
+            elimination_plausible = _pair_can_be_elimination_step(
+                expr_a, expr_b, all_vars
+            )
+            if not elimination_plausible:
                 continue
 
+            derived_expr = None
             try:
-                expected_expr = simplify(expr_a + expr_b)
                 derived_expr = simplify(derived_eq.lhs - derived_eq.rhs)
-                equivalent = (
-                    simplify(derived_expr - expected_expr) == 0
-                    or simplify(derived_expr + expected_expr) == 0
-                )
+                combo_exprs = [
+                    simplify(expr_a + expr_b),
+                    simplify(expr_a - expr_b),
+                    simplify(-expr_a + expr_b),
+                    simplify(-expr_a - expr_b),
+                ]
+                equivalent = False
+                expected_expr = None
+                for cand in combo_exprs:
+                    if cand == 0:
+                        continue
+                    if _equiv_up_to_scalar_multiple(derived_expr, cand):
+                        equivalent = True
+                        expected_expr = cand
+                        break
             except Exception:
                 equivalent = True
+                expected_expr = None
 
             if not equivalent:
                 label = event.get("label")

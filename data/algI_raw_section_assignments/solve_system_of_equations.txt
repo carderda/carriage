@@ -26,6 +26,21 @@ x=4 \\
 y=3
 \end{array}
 $$
+3.
+Task: solve_system_of_equations
+$$
+\begin{array}{r}
+2x+3y=-11 \\
+3x+4y=-14 \\
+6x+9y=-33 \\
+6x+8y=-28 \\
+y=-5 \\
+2x+3(-5)=-11 \\
+2x-15=-11 \\
+2x=4 \\
+x=2
+\end{array}
+$$
 
 Class: 1st Hour
 Name: Bob Binomial
@@ -55,6 +70,21 @@ x=4 \\
 y=3
 \end{array}
 $$
+3.
+Task: solve_system_of_equations
+$$
+\begin{array}{r}
+2x+3y=-11 \\
+3x+4y=-14 \\
+6x+9y=-33 \\
+6x+8y=-28 \\
+y=-5 \\
+3x+4(-5)=-14 \\
+3x-20=-14 \\
+3x=6 \\
+x=2
+\end{array}
+$$
 
 Class: 1st Hour
 Name: Carol Calculus
@@ -79,6 +109,21 @@ y=x-1 \\
 2x+x-1=11 \\
 3x=10 \\
 x=\frac{10}{3}
+\end{array}
+$$
+3.
+Task: solve_system_of_equations
+$$
+\begin{array}{r}
+2x+3y=-11 \\
+3x+4y=-14 \\
+6x+9y=-33 \\
+6x+8y=-28 \\
+y=-5 \\
+2x+3(-5)=-11 \\
+2x-15=-11 \\
+2x=-4 \\
+x=-2
 \end{array}
 $$
 
@@ -106,6 +151,21 @@ y=x-1 \\
 3x=12 \\
 x=4 \\
 y=3
+\end{array}
+$$
+3.
+Task: solve_system_of_equations
+$$
+\begin{array}{r}
+2x+3y=-11 \\
+3x+4y=-14 \\
+6x+9y=-33 \\
+6x+8y=-28 \\
+y=5 \\
+2x+3(5)=-11 \\
+2x+15=-11 \\
+2x=-26 \\
+x=-13
 \end{array}
 $$
 
@@ -136,6 +196,23 @@ x=4 \\
 y=3
 \end{array}
 $$
+3.
+Task: solve_system_of_equations
+$$
+\begin{array}{r}
+2x+3y=-11 \\
+3x+4y=-14 \\
+3x=-4y-14 \\
+2x=-5y-15 \\
+(-5y-15)+3y=-11 \\
+-2y=4 \\
+y= -2 \\
+2x=-5(-2)-15 \\
+2x=10-15 \\
+2x=-5 \\
+x=-2.5
+\end{array}
+$$
 
 Class: 5th Hour
 Name: Amanda Arithmetic
@@ -163,6 +240,22 @@ x=4 \\
 y=3
 \end{array}
 $$
+3.
+Task: solve_system_of_equations
+$$
+\begin{array}{r}
+2x+3y=-11 \\
+3x+4y=-14 \\
+6x+9y=-33 \\
+6x+8y=-28 \\
+y=-5 \\
+2x+3y=-11
+2x+3(-5)=-11 \\
+2x-15=-11 \\
+2x=4 \\
+x=2
+\end{array}
+$$
 
 Class: 5th Hour
 Name: Billie Bijection
@@ -187,6 +280,21 @@ y=x+1 \\
 2x+x+1=11 \\
 3x=10 \\
 x=\frac{10}{3}
+\end{array}
+$$
+3.
+Task: solve_system_of_equations
+$$
+\begin{array}{r}
+2x+3y=-11 \\
+3x+4y=-14 \\
+6x+9y=-33 \\
+6x+8y=-28 \\
+y=-5 \\
+3x+4(-5)=-14 \\
+3x-20=-14 \\
+3x=6 \\
+x=2
 \end{array}
 $$
 
@@ -217,6 +325,21 @@ x=4 \\
 y=5
 \end{array}
 $$
+3.
+Task: solve_system_of_equations
+$$
+\begin{array}{r}
+2x+3y=-11 \\
+3x+4y=-14 \\
+6x+9y=-33 \\
+6x+8y=-28 \\
+y=-5 \\
+2x+3(-5)=-11 \\
+2x-15=-11 \\
+2x=4 \\
+x=2
+\end{array}
+$$
 
 Class: 7th Hour
 Name: Andy AlJabr
@@ -230,6 +353,21 @@ x-y=2 \\
 x=6 \\
 6+y=10 \\
 y=4
+\end{array}
+$$
+3.
+Task: solve_system_of_equations
+$$
+\begin{array}{r}
+2x+3y=-11 \\
+3x+4y=-14 \\
+6x+9y=-33 \\
+6x+8y=-28 \\
+y=-5 \\
+2x+3(-5)=-11 \\
+2x-15=-11 \\
+2x=4 \\
+x=2
 \end{array}
 $$
 2.

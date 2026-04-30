@@ -127,8 +127,10 @@ import transformation_assessment.Transformation as Transformation
 
 from mistake_processing.ProcessedMistakes import ProcessedMistakes
 
+from assignment_taxonomy.Operation import Operation
 from assignment_taxonomy.Step import Step
 from assignment_taxonomy.problem_soe_diagnostics import ProblemSOEDiagnostics
+from caching.TransitionCacheService import TransitionCacheService
 from tasks.MathTask import build_math_task, normalize_task_kind
 from math_engine.SystemOfEquations import SystemOfEquations
 
@@ -158,6 +160,13 @@ class Problem:
     def configure_task_rubric(cls, problem_task_lookup):
         cls.TASK_KIND_BY_NUMBER = dict(problem_task_lookup or {})
 
+    @classmethod
+    def configure_soe_cache_scope(cls, scope_key):
+        cls.SOE_CACHE_SCOPE = str(scope_key or "Algebra_I")
+        cls.LINEAR_TRANSITION_CACHE_BY_SCOPE.setdefault(
+            cls.SOE_CACHE_SCOPE, {"equation": {}, "expression": {}}
+        )
+
     def __init__(self, problem_work, problem_num=None, task_kind=None, print_flag=False):
         self.print_flag = print_flag
         self._configure_logger()
@@ -166,6 +175,7 @@ class Problem:
         self.raw_work = problem_work
         self.problem_num = problem_num
         self.steps = []
+        self.ignored_system_rewrite_steps = []
         configured_task = None
         if self.problem_num is not None:
             configured_task = self.TASK_KIND_BY_NUMBER.get(self.problem_num)
@@ -271,6 +281,7 @@ class Problem:
                     continue
                 cleaned_lines.append(p)
 
+        seen_system_equation_signatures = set()
         for line in cleaned_lines:
             normalized_steps = expand_compound_step_line(line, self.problem_form)
             for step_text in normalized_steps:
@@ -284,7 +295,43 @@ class Problem:
                 if not step.math_object:
                     logger.debug("discarding non-math step line: %s", step_text)
                     continue
+                if self._is_ignorable_system_rewrite_step(
+                    step, seen_system_equation_signatures
+                ):
+                    self.ignored_system_rewrite_steps.append(step.raw_step)
+                    logger.debug(
+                        "ignoring repeated system rewrite step: %s", step.raw_step
+                    )
+                    continue
                 self.steps.append(step)
+                if self.task_kind == "solve_system_of_equations" and step.equation is not None:
+                    seen_system_equation_signatures.add(
+                        self._system_equation_signature(step.equation)
+                    )
+
+    def _is_ignorable_system_rewrite_step(self, step, seen_signatures):
+        if self.task_kind != "solve_system_of_equations":
+            return False
+        eq = getattr(step, "equation", None)
+        if eq is None:
+            return False
+        return self._system_equation_signature(eq) in seen_signatures
+
+    @staticmethod
+    def _system_equation_signature(eq):
+        """
+        Exact equation rewrite signature (orientation-insensitive):
+        only suppresses truly repeated equations, not generally equivalent ones.
+        """
+        try:
+            lhs = str(simplify(eq.lhs))
+            rhs = str(simplify(eq.rhs))
+            direct = f"{lhs}=={rhs}"
+            flipped = f"{rhs}=={lhs}"
+            return min(direct, flipped)
+        except Exception:
+            raw = str(getattr(eq, "sympy_equation", eq))
+            return raw.replace(" ", "")
 
     def _prescan_form(self):
         """
@@ -361,13 +408,62 @@ class Problem:
                 continue
 
             if self.task_kind == "solve_for_variable":
-                analyzer = TransformationAnalyzer.EquationTransformationAnalyzer(step, step.next)
+                transition = self._cached_linear_transition(step, step.next, "equation")
             elif self.task_kind in expression_task_kinds:
-                analyzer = TransformationAnalyzer.ExpressionTransformationAnalyzer(step, step.next)
+                transition = self._cached_linear_transition(step, step.next, "expression")
             else:
                 raise ValueError(f"Unsupported task kind: {self.task_kind}")
 
-            step.update_transformation_to_next_step(analyzer.transformation)
+            step.update_transformation_to_next_step(transition)
+
+    def _cached_linear_transition(self, step_a, step_b, transition_kind):
+        def _compute_payload():
+            if transition_kind == "equation":
+                analyzer = TransformationAnalyzer.EquationTransformationAnalyzer(step_a, step_b)
+            else:
+                analyzer = TransformationAnalyzer.ExpressionTransformationAnalyzer(step_a, step_b)
+            return self._serialize_linear_transition_payload(analyzer)
+
+        if transition_kind == "equation":
+            payload = TransitionCacheService.get_or_compute_linear_eq_transition(
+                step_a, step_b, _compute_payload
+            )
+        else:
+            payload = TransitionCacheService.get_or_compute_expression_transition(
+                step_a, step_b, _compute_payload
+            )
+        return self._hydrate_linear_transformation(step_a, step_b, payload)
+
+    @staticmethod
+    def _serialize_linear_transition_payload(analyzer):
+        T = analyzer.transformation
+        op = analyzer.operation
+        return {
+            "validity": T.validity,
+            "logical": T.logical,
+            "desc_logic": T.desc_logic,
+            "operation_type": getattr(op, "type", None),
+            "operation_value": getattr(op, "value", None),
+            "operation_side": getattr(op, "side", None),
+            "transition_result": getattr(T, "transition_result", None),
+        }
+
+    @staticmethod
+    def _hydrate_linear_transformation(step_a, step_b, payload):
+        T = Transformation.Transformation(step_a, step_b)
+        op_type = payload.get("operation_type")
+        if op_type is not None:
+            op = Operation(
+                op_type,
+                payload.get("operation_value"),
+                payload.get("operation_side"),
+            )
+            T.operation = op
+        T.update_validity(payload.get("validity"))
+        T.update_logical(payload.get("logical"))
+        T.update_desc_logic(payload.get("desc_logic"))
+        T.transition_result = payload.get("transition_result")
+        return T
 
     def _build_system_trace(self):
         records = []
@@ -428,12 +524,28 @@ class Problem:
         timeline = []
         for step in self.steps:
             step_num = getattr(step, "num", None)
+            assignment_meta = self.system_trace.get(
+                "track_assignment_by_step_num", {}
+            ).get(step_num, {})
             event = {
                 "step_num": step_num,
                 "raw_step": step.raw_step,
                 "track_id": self._track_id_for_step_num(step_num),
                 "track_prev_step_num": self._track_prev_step_num(step_num),
                 "track_next_step_num": self._track_next_step_num(step_num),
+                "track_assignment_mode": assignment_meta.get("mode"),
+                "track_assignment_source_track_id": assignment_meta.get("source_track_id"),
+                "track_assignment_source_step_num": assignment_meta.get("source_step_num"),
+                "track_assignment_fallback_warning": assignment_meta.get(
+                    "fallback_warning", False
+                ),
+                "track_assignment_warning_message": assignment_meta.get("warning_message"),
+                "track_assignment_transition": assignment_meta.get("transition"),
+                "track_assignment_confidence_score": assignment_meta.get("confidence_score"),
+                "track_assignment_confidence_level": assignment_meta.get("confidence_level"),
+                "track_assignment_confidence_reasons": assignment_meta.get(
+                    "confidence_reasons", []
+                ),
                 "transition_to_next_in_track": None,
             }
 

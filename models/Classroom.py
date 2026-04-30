@@ -2,6 +2,10 @@
 
 from models.StudentAssignment import StudentAssignment
 from models.Student import Student
+from assignment_taxonomy.Problem import Problem
+from caching.TransitionCacheService import TransitionCacheService
+import multiprocessing as mp
+import os
 import logging
 
 logger = logging.getLogger(__name__)
@@ -59,14 +63,7 @@ class Classroom:
         self.class_hour = class_hour
         logger.debug("Classroom init: %s roster=%d submissions=%d", class_hour, len(roster), len(raw_data_class))
 
-        assignment_lookup = {
-            name: StudentAssignment(
-                name,
-                problems,
-                print_flag=self.print_flag,
-            )
-            for name, problems in raw_data_class
-        }
+        assignment_lookup = self._build_assignment_lookup(raw_data_class)
 
         # roster of the form
         # ['Alex Algebra', 'Bob Binomial', 'Carol Calculus']
@@ -75,6 +72,32 @@ class Classroom:
         # raw_data_class = [(AA, problems), (BB, problems)]
         self.all_assignments = [sa for student in self.students
                                 for sa in student.assignments]
+
+    def _build_assignment_lookup(self, raw_data_class):
+        if len(raw_data_class) <= 1:
+            return {
+                name: StudentAssignment(name, problems, print_flag=self.print_flag)
+                for name, problems in raw_data_class
+            }
+
+        workers = max(1, min(len(raw_data_class), (os.cpu_count() or 2) - 1))
+        rubric = dict(Problem.TASK_KIND_BY_NUMBER)
+        scope = TransitionCacheService.get_active_scope()
+        payload = [
+            (name, problems, self.print_flag, rubric, scope)
+            for name, problems in raw_data_class
+        ]
+        try:
+            ctx = mp.get_context("spawn")
+            with ctx.Pool(processes=workers) as pool:
+                built = pool.map(_build_student_assignment_worker, payload)
+            return {name: assignment for name, assignment in built}
+        except Exception:
+            logger.exception("Parallel student analysis failed; falling back to serial.")
+            return {
+                name: StudentAssignment(name, problems, print_flag=self.print_flag)
+                for name, problems in raw_data_class
+            }
 
     def full_report(self):
         # later, want to summarize:
@@ -112,3 +135,11 @@ class Classroom:
             logger.setLevel(logging.INFO)
         else:
             logger.setLevel(logging.CRITICAL + 1)
+
+
+def _build_student_assignment_worker(payload):
+    name, problems, print_flag, rubric, scope = payload
+    Problem.configure_task_rubric(rubric)
+    TransitionCacheService.set_active_scope(scope)
+    assignment = StudentAssignment(name, problems, print_flag=print_flag)
+    return name, assignment

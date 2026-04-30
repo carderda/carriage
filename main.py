@@ -6,6 +6,8 @@ import logging
 import os
 import time
 
+from caching.TransitionCacheService import TransitionCacheService
+
 TARGET_FILE = "data/algI_raw_section_assignments/solve_system_of_equations.txt"
 
 
@@ -46,6 +48,7 @@ def main():
 
     start = time.time()
     logger.debug("main start")
+    TransitionCacheService.set_active_scope("Algebra_I")
 
     if args.quiet:
         print(
