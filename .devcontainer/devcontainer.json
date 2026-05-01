@@ -1,0 +1,10 @@
+{
+    "name": "cargo-dev",
+    "image": "ubuntu:latest",
+    "postCreateCommand": "apt update && apt install -y python3 python3-pip git strace",
+    "customizations": {
+      "vscode": {
+        "extensions": ["ms-python.python"]
+      }
+    }
+  }
