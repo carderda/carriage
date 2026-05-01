@@ -6,7 +6,9 @@ import logging
 import os
 import time
 
-TARGET_FILE = "data/algI_raw_section_assignments/SAMPLE_ASSIGNMENT.txt"
+from caching.TransitionCacheService import TransitionCacheService
+
+TARGET_FILE = "data/algI_raw_section_assignments/solve_system_of_equations.txt"
 
 
 def _parse_args():
@@ -23,6 +25,11 @@ def _parse_args():
         "--debug",
         action="store_true",
         help="DEBUG logging everywhere that respects the log level (very noisy).",
+    )
+    p.add_argument(
+        "--soe-debug",
+        action="store_true",
+        help="Print read-only system-equation attribution traces for mismatches.",
     )
     return p.parse_args()
 
@@ -41,14 +48,15 @@ def main():
 
     start = time.time()
     logger.debug("main start")
+    TransitionCacheService.set_active_scope("Algebra_I")
 
     if args.quiet:
         print(
-            "Loading libraries and gradebook (cold start is often ~10–25s; SymPy dominates)…",
+            "Loading libraries and gradebook (cold start is often ~5-10s; SymPy dominates)…",
             flush=True,
         )
 
-    from SectionGradebook import SectionGradebook
+    from models.SectionGradebook import SectionGradebook
 
     if not args.quiet:
         print(f"imports done: {time.time() - start:.2f}s")
@@ -58,12 +66,18 @@ def main():
         print(f"gradebook built: {time.time() - start:.2f}s")
         print(section_gradebook)
 
+    diagnostics_start = time.time()
     if not args.quiet:
-        section_gradebook.print_canonical_expectation_diagnostics()
+        section_gradebook.print_canonical_expectation_diagnostics(
+            debug_system=args.soe_debug
+        )
+        print(f"diagnostics done: {time.time() - diagnostics_start:.2f}s")
 
+    report_start = time.time()
     section_gradebook.full_report()
 
     if not args.quiet:
+        print(f"report generation done: {time.time() - report_start:.2f}s")
         print(f"full report done: {time.time() - start:.2f}s")
 
     base = os.path.dirname(os.path.abspath(__file__))
