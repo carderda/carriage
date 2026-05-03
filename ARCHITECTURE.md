@@ -10,38 +10,70 @@ This doc is the **spine** of the repo: how data moves from a text export to Exce
 
 ```mermaid
 flowchart LR
-  subgraph inputs
+  M[main.py]
+  TC[caching/TransitionCacheService]
+
+  subgraph inputs [Inputs]
     A[Section text file]
     R[Roster file]
   end
-  subgraph parse["Parse (I/O boundary)"]
-    P[parsing/ProcessRawSectionAssignments]
+  subgraph parse [Parse I/O boundary]
+    P["parsing/ProcessRawSectionAssignments"]
   end
-  subgraph grade["Grade"]
-    SG[models/SectionGradebook]
-    C[models/Classroom]
-    SA[models/StudentAssignment]
-    Pr[assignment_taxonomy/Problem]
-    S[assignment_taxonomy/Step + math_engine/*]
-    TA[transformation_assessment/TransformationAnalyzer]
-    PM[mistake_processing/ProcessedMistakes]
+  subgraph grade [Grade]
+    SG["models/SectionGradebook"]
+    C["models/Classroom"]
+    SA["models/StudentAssignment"]
+    Pr["assignment_taxonomy/Problem"]
+    S["assignment_taxonomy/Step + math_engine/*"]
+    TA["transformation_assessment/TransformationAnalyzer"]
+    PM["mistake_processing/ProcessedMistakes"]
   end
-  subgraph out
-    X[reporting/ExcelReport]
+  subgraph out [Output]
+    X["reporting/ExcelReport"]
   end
-  A --> P
+
+  M --> SG
+  M -->|set_active_scope| TC
+
   R --> SG
+  A --> P
   P --> SG
+
   SG --> C
   C --> SA
   SA --> Pr
   Pr --> S
+
+  Pr -.->|get_or_compute| TC
+
   S --> TA
   TA --> PM
   C --> X
 ```
 
-**Narrative:** `parsing/ProcessRawSectionAssignments.py` is the **only** module that reads the raw section assignment file. `models/SectionGradebook.py` loads that structured result **plus** the roster (`data/algI_roster.txt` today), builds one `models/Classroom.py` per class hour, then `full_report()` drives `reporting/ExcelReport.py` (one workbook per hour). Each `assignment_taxonomy/Problem.py` owns a linked list of `assignment_taxonomy/Step.py` nodes (equation, expression, or system-shaped work); step-to-step analysis runs through `transformation_assessment/*`, with filtered mistake metadata produced in `mistake_processing/ProcessedMistakes.py` for reporting.
+### Entry: `main.py` (what actually starts)
+
+On each process run, **`main`** does two different jobs up front:
+
+1. **`M --> SG` (orchestration)** — After logging/CLI setup, `main` imports `SectionGradebook` and constructs it with **`TARGET_FILE`** (the current assignment export). That construction triggers parsing of **`A`** and a **single** read/parse of **`R`** into SG’s in-memory roster map. `main` then optionally runs canonical diagnostics and always calls **`full_report()`** on that gradebook (Excel under `outputs/`).
+
+2. **`M --> TC` (cache scope, not memo “warmth”)** — **`TransitionCacheService.set_active_scope(...)`** runs **before** the `SectionGradebook` import in `main.py`. It does **not** load transition results from disk and does **not** pre-compute any step pair. What it does is set a **string key** (`_active_scope`, e.g. `Algebra_I`) so every later **`get_or_compute_*`** knows **which LRU bucket** to use. For that scope it may **create empty** per-namespace LRU stores the first time that scope is touched—still **no cached payloads** until the first miss fills them. So **`main` initializes “where memoization will go,” not “what is memoized.”** Parallel `Classroom` workers call **`set_active_scope`** again with the same string so child processes see the same bucket (`models/Classroom.py`).
+
+**Memoization during grading (dotted edges in the diagram):** **`Problem`** is the orchestration point for **`get_or_compute_*`** (step-pair transitions, including work that delegates into **`math_engine/*`**). On a hit, return a cached transition payload; on a miss, run **`compute_fn`** (which constructs `TransformationAnalyzer` and does SymPy work), then **store** the serialized result. **`Step`** does not call the cache directly—there is intentionally **no** `S → TC` edge.
+
+### How to read the diagram
+
+- **Two inputs, two roles:**
+  - **`R`** — Teacher **section roster** (names by hour). Assume fixed. Out of scope today: allow for updates to **`R`** (add / remove / transfer student)
+  - **`A`** — **Per-assignment** LaTeX-style export (a new file for each graded assignment).
+  - Both are merged **when `SectionGradebook` is constructed** (one read of each into **`SG`** for that run). On disk, both still go through **`parsing/ProcessRawSectionAssignments`** (`load_section_work` / `load_roster`); the diagram stresses **document lifecycle**, not hiding that helper.
+
+- **Solid `S → TA`:** consecutive-step **analysis** (the graded transformation story).
+
+- **Dotted `Pr` → `TC`:** optional **memo** on transition payloads (keys derived from step / equation materialization under **`Problem`** and **`math_engine/*`**). Not a separate “Step-owned” cache layer—**`Step`** does not point at **`TC`** in the diagram on purpose.
+
+**Narrative:** `parsing/ProcessRawSectionAssignments.py` is the **only** module that **opens** raw **`A`** and **`R`** on disk. **`SectionGradebook`** is where the **per-run assignment tree** and the **roster snapshot** are joined. SG seeds task rubrics on **`Problem`**, builds one **`Classroom`** per hour (workers inherit the same cache scope string), then **`full_report()`** drives **`reporting/ExcelReport.py`**. Filtered mistake metadata lands in **`mistake_processing/ProcessedMistakes.py`** for reporting.
 
 ---
 
@@ -49,15 +81,16 @@ flowchart LR
 
 | Layer | Module(s) | Responsibility |
 |--------|-----------|----------------|
-| Entry / dev harness | `main.py` | Wires `TARGET_FILE`, logging flags, optional canonical diagnostics vs `--quiet`. |
-| Section orchestration | `models/SectionGradebook.py` | Roster + `load_section_work`, task rubric hooks, `full_report`. |
-| Raw text → trees | `parsing/ProcessRawSectionAssignments.py` | Section file layout: HW/ICW/EXAM, `Class:`, names, problems, `Task:` lines. |
+| Entry / dev harness | `main.py` | Wires `TARGET_FILE`, logging flags, `TransitionCacheService.set_active_scope` (before `SectionGradebook` import), optional canonical diagnostics vs `--quiet`. |
+| Section orchestration | `models/SectionGradebook.py` | Calls `load_section_work` + `load_roster`, task rubric hooks, `full_report`. |
+| Raw text → trees | `parsing/ProcessRawSectionAssignments.py` | Section file layout: HW/ICW/EXAM, `Class:`, names, problems, `Task:` lines; shared helpers for roster file I/O used by SG. |
 | Single-class helpers | `models/ClassAssignments.py` | Reusable split of **one** class file (`load_class_work`, etc.); shares task-line rules with the section parser — **not** the main section I/O layer. |
 | Task vocabulary | `tasks/MathTask.py`, `tasks/MathLinePolicy.py` | Valid `task_kind` strings, normalization, and step-line expansion policy. |
 | Model graph | `models/Classroom.py`, `models/Student.py`, `models/StudentAssignment.py` | Students → assignments → problems → steps; see `models/Classroom.py` for the aggregate diagram. |
 | Assignment taxonomy | `assignment_taxonomy/Problem.py`, `assignment_taxonomy/Step.py` | Build problem-step graph and attach per-edge analysis context. |
 | Transformation assessment | `transformation_assessment/TransformationAnalyzer.py`, `transformation_assessment/Transformation.py`, `transformation_assessment/*TransitionResult.py` | Compare consecutive steps and produce normalized transition judgments. |
 | Math primitives | `math_engine/Equation.py`, `math_engine/Expression.py`, `math_engine/SystemOfEquations.py` | Parse/manipulate symbolic forms used by step and transition analyzers. |
+| Transition memoization | `caching/TransitionCacheService.py` | Scoped LRU for transition payloads; **`get_or_compute_*`** is driven from **`Problem`** with keys built from step pairs and related **`math_engine/*`** objects. **`Classroom`** only forwards **active scope** into worker processes—no cache reads there. |
 | Mistake post-processing | `mistake_processing/ProcessedMistakes.py` | Filter/normalize raw mistake edges into teacher-facing mistake sets. |
 | Teacher artifact | `reporting/ExcelReport.py` | Build/save workbooks; invoked from `models/SectionGradebook.full_report`. |
 
