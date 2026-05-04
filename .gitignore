@@ -1,5 +1,7 @@
 outputs/
 __pycache__/
 *.pyc
+*.mp4
+*.mov
 
 # hello test this once you have sth in outputs/ folder
