@@ -590,8 +590,9 @@ class Problem:
 
         if self.processed_mistakes:
             return False
-        else:
-            return True
+        if self.problem_form == "system" and self.diagnostic_inferred_system_mistake_edges():
+            return False
+        return True
 
     def _pedagogical_mistake_blurb(self, mistake_step, T):
         """Short teacher-facing explanation of what went wrong on this edge."""
@@ -873,6 +874,23 @@ class Problem:
                 f"mistake Prob{pn} Step{step.num}: {step.raw_step} -> {nxt} ; {tag}"
             )
         return fragments
+
+    def excel_commentary_fragments(self):
+        """
+        Lines for Excel commentary: processed mistakes (tags from
+        ``_mistake_short_tag``, e.g. equation mistake); for **system** problems with
+        no processed mistakes, also append inferred combine edges as
+        ``P{n}: <eq> ; <eq> -> <derived> ; SOE mistake`` (SOE-specific display only).
+        """
+        base = self.teacher_mistake_commentary_fragments()
+        if base:
+            return base
+        if self.problem_form == "system":
+            inferred = self.diagnostic_inferred_system_mistake_edges()
+            if inferred:
+                pn = self.problem_num if self.problem_num is not None else "?"
+                return [f"P{pn}: {edge} ; SOE mistake" for edge in inferred]
+        return []
 
     def diagnostic_transition_key_for_step(self, step):
         """Canonical key used for expectation matching in diagnostics."""

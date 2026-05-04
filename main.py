@@ -65,7 +65,6 @@ def main():
     if not args.quiet:
         print(f"gradebook built: {time.time() - start:.2f}s")
         print(section_gradebook)
-
     diagnostics_start = time.time()
     if not args.quiet:
         section_gradebook.print_canonical_expectation_diagnostics(

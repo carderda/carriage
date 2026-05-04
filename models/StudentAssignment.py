@@ -186,22 +186,18 @@ class StudentAssignment:
         if not self.problems:
             return 0
 
+        # Per-problem correctness (``Problem.correctness``): for SOE, wrong if there are
+        # processed mistake steps or non-empty ``diagnostic_inferred_system_mistake_edges``.
         points = sum(1 for _, problem in self.problems if problem.correctness)
-
-        # hello need to consider if self.problems gives correct total
-        # say student does 10/20 problems, gets 5 correct. need to consider if
-        # grade() would give them a 50% or a 25%. 
-        return round((points / len(self.problems))*100)
+        return round((points / len(self.problems)) * 100)
     
     def commentary(self):
         parts = []
         for num, problem in self.problems:
-            if problem.correctness:
-                continue
-            fragments = problem.teacher_mistake_commentary_fragments()
+            fragments = problem.excel_commentary_fragments()
             if fragments:
-                parts.append(" ".join(fragments))
-            else:
+                parts.append("\n".join(fragments))
+            elif not problem.correctness:
                 parts.append(f"P{num}: incorrect")
         return "\n".join(parts)
 
