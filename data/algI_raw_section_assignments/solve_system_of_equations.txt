@@ -41,6 +41,21 @@ y=-5 \\
 x=2
 \end{array}
 $$
+4.
+Task: solve_system_of_equations
+$$
+\begin{array}{r}
+x+3y=23 \\
+2x+2y=18 \\
+2x+6y=46 \\
+-4y=-28 \\
+y=7 \\
+x+3(7)=23 \\
+x+21=23 \\
+x=2
+\end{array}
+$$
+
 
 Class: 1st Hour
 Name: Bob Binomial
@@ -85,6 +100,18 @@ y=-5 \\
 x=2
 \end{array}
 $$
+4.
+Task: solve_system_of_equations
+$$
+\begin{array}{r}
+x+3y=23 \\
+2x+2y=18 \\
+2x+6y=46 \\
+4y=28 \\
+y=7 \\
+x+21=23 \\
+x=2
+
 
 Class: 1st Hour
 Name: Carol Calculus
@@ -124,6 +151,20 @@ y=-5 \\
 2x-15=-11 \\
 2x=-4 \\
 x=-2
+\end{array}
+$$
+4.
+Task: solve_system_of_equations
+$$
+\begin{array}{r}
+x+3y=23 \\
+2x+2y=18 \\
+2x+4y=24 \\
+-2y=-6 \\
+y=3 \\
+2x+6=18 \\
+2x=12 \\
+x=6
 \end{array}
 $$
 
@@ -166,6 +207,20 @@ y=5 \\
 2x+15=-11 \\
 2x=-26 \\
 x=-13
+\end{array}
+$$
+4.
+Task: solve_system_of_equations
+$$
+\begin{array}{r}
+x+3y=23 \\
+2x+2y=18 \\
+2x+6y=46 \\
+4y=-28 \\
+y=-7 \\
+2x-14=18 \\
+2x=32 \\
+x=16
 \end{array}
 $$
 
@@ -213,6 +268,21 @@ y= -2 \\
 x=-2.5
 \end{array}
 $$
+4.
+Task: solve_system_of_equations
+$$
+\begin{array}{r}
+x+3y=23 \\
+2x+2y=18 \\
+2x+6y=46 \\
+6x+6y=54 \\
+4x=8 \\
+x=2\\
+2+3y=23 \\
+3y=21 \\
+y=7
+\end{array}
+$$
 
 Class: 5th Hour
 Name: Amanda Arithmetic
@@ -256,6 +326,20 @@ y=-5 \\
 x=2
 \end{array}
 $$
+4.
+Task: solve_system_of_equations
+$$
+\begin{array}{r}
+x+3y=23 \\
+2x+2y=18 \\
+2x+6y=46 \\
+-4y=-28 \\
+y=7 \\
+x+3(7)=23 \\
+x+21=23 \\
+x=2
+\end{array}
+$$
 
 Class: 5th Hour
 Name: Billie Bijection
@@ -295,6 +379,20 @@ y=-5 \\
 3x-20=-14 \\
 3x=6 \\
 x=2
+\end{array}
+$$
+4.
+Task: solve_system_of_equations
+$$
+\begin{array}{r}
+x+3y=23 \\
+2x+2y=18 \\
+x+y=9 \\
+x=9-y \\
+(9-y)+3y=23 \\
+9+2y=23 \\
+2y=14 \\
+y=7
 \end{array}
 $$
 
@@ -340,6 +438,20 @@ y=-5 \\
 x=2
 \end{array}
 $$
+4.
+Task: solve_system_of_equations
+$$
+\begin{array}{r}
+x+3y=23 \\
+2x+2y=18 \\
+x+y=9 \\
+2y=14 \\
+y=7 \\
+x+21=23 \\
+x=2
+\end{array}
+$$
+
 
 Class: 7th Hour
 Name: Andy AlJabr
@@ -381,5 +493,19 @@ y=x-1 \\
 3x=12 \\
 x=4 \\
 y=3
+\end{array}
+$$
+4.
+Task: solve_system_of_equations
+$$
+\begin{array}{r}
+x+3y=23 \\
+2x+2y=18 \\
+x+y=9 \\
+4y=32 \\
+y=8 \\
+x+3(8)=23 \\
+x+24=23 \\
+x=-1
 \end{array}
 $$

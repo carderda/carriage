@@ -8,7 +8,7 @@ import time
 
 from caching.TransitionCacheService import TransitionCacheService
 
-TARGET_FILE = "data/algI_raw_section_assignments/solve_system_of_equations.txt"
+
 
 
 def _parse_args():

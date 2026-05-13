@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CARRIAGE — assignment initialization</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; line-height: 1.4; }
+    body { max-width: 40rem; margin: 1.5rem auto; padding: 0 1rem; }
+    label { display: block; margin-top: 0.75rem; }
+    button { margin-top: 1rem; padding: 0.5rem 1rem; cursor: pointer; }
+    .row { display: flex; align-items: center; gap: 0.75rem; margin: 0.35rem 0; flex-wrap: wrap; }
+    .row label { margin: 0; min-width: 6rem; }
+    select { min-width: 14rem; }
+    .hint { color: #444; font-size: 0.9rem; margin-top: 1rem; }
+    h1 { font-size: 2rem; }
+  </style>
+</head>
+<body>
+
+  <h1>CARRIAGE</h1>
+
+  <h2>ASSIGNMENT INITIALIZATION</h2>
+
+  <p>
+    For your assignment of type HW/ICW/EXAM,
+    please provide the number of problems. For each problem, please select the task kind. This defines the
+    <strong>assignment for the whole section</strong> (e.g. Algebra&nbsp;I).
+  </p>
+
+  <p>
+    If a problem is not of a supported task kind, it must be manually graded.
+  </p>
+
+  <p>
+    Compound problems (problems of multiple task kinds) will be supported in the future.
+  </p>
+    
+  <p>
+  <i>
+    ***BACKEND***
+    Download is a <strong>problem template</strong>:
+    <code>HW</code> / <code>ICW</code> / <code>EXAM</code> header plus each <code>1.</code> / <code>Task:</code> / <code>$$ … $$</code>
+    block. Merge it under each <code>Name:</code> in your section export (with
+    <code>Class:</code> hour blocks) before running the grader; the pipeline still
+    expects that roster shape in the final file.
+  </i>
+  </p>
+
+  <label for="assignment-type">Assignment type</label>
+  <select id="assignment-type">
+    <option value="HW">HW — homework</option>
+    <option value="ICW">ICW — in-class work</option>
+    <option value="Exam">EXAM — exam</option>
+  </select>
+
+  <label for="assignment-num">Assignment number (1–30)</label>
+  <select id="assignment-num"></select>
+
+  <label for="n-problems">Number of problems (1–50)</label>
+  <select id="n-problems"></select>
+
+  <div id="problem-rows" aria-live="polite"></div>
+
+  <button type="button" id="download-btn">Download assignment.txt</button>
+
+  <p>
+    Task kinds mirror <code>tasks/MathTask.build_math_task</code>.
+  </p>
+
+  <p>
+  <i>
+    ***BACKEND***
+    The download is not a complete section file by itself—add
+    <code>Class:</code> / <code>Name:</code> roster blocks around or below this template
+    like canonical fixtures (e.g. <code>binomial_expansion.txt</code>).
+  </i>
+  </p>
+
+  <script>
+    // Keep in sync with tasks/MathTask.py build_math_task.valid
+    const TASK_KINDS = [
+      "solve_for_variable",
+      "simplify_expression",
+      "reduce_fraction",
+      "binomial_expansion",
+      "factor_polynomial",
+      "combine_like_terms",
+      "solve_system_of_equations",
+    ];
+
+    const nProblemsSelect = document.getElementById("n-problems");
+    const assignmentNumSelect = document.getElementById("assignment-num");
+    const assignmentTypeSelect = document.getElementById("assignment-type");
+    const rowsEl = document.getElementById("problem-rows");
+
+    function optionEl(value, label, selected) {
+      const o = document.createElement("option");
+      o.value = String(value);
+      o.textContent = label != null ? label : String(value);
+      if (selected) o.selected = true;
+      return o;
+    }
+
+    function fillNumericSelect(selectEl, min, max, defaultVal) {
+      selectEl.innerHTML = "";
+      for (let i = min; i <= max; i++) {
+        selectEl.appendChild(optionEl(i, String(i), i === defaultVal));
+      }
+    }
+
+    function renderProblemRows() {
+      const n = parseInt(nProblemsSelect.value, 10) || 1;
+      rowsEl.innerHTML = "";
+      for (let i = 1; i <= n; i++) {
+        const row = document.createElement("div");
+        row.className = "row";
+        const lab = document.createElement("label");
+        lab.htmlFor = `task-${i}`;
+        lab.textContent = `Problem ${i}`;
+        const sel = document.createElement("select");
+        sel.id = `task-${i}`;
+        sel.dataset.problemNum = String(i);
+        TASK_KINDS.forEach((k, idx) => {
+          sel.appendChild(optionEl(k, k, idx === 0));
+        });
+        row.appendChild(lab);
+        row.appendChild(sel);
+        rowsEl.appendChild(row);
+      }
+    }
+
+    function buildText() {
+      const hw = Math.max(1, parseInt(document.getElementById("hw-num").value, 10) || 1);
+      const selects = rowsEl.querySelectorAll("select[data-problem-num]");
+      const lines = [];
+      lines.push(header);
+      lines.push("");
+      selects.forEach((sel) => {
+        const kind = sel.value;
+        const probNum = sel.dataset.problemNum;
+        lines.push(`${probNum}.`);
+        lines.push(`Task: ${kind}`);
+        lines.push(`$$`);
+        lines.push(`\\begin{array}{r}`);
+        lines.push(``);
+        lines.push(`\\end{array}`);
+        lines.push(`$$`);
+      });
+      lines.push("");
+      return lines.join("\n");
+    }
+
+    function download() {
+      const text = buildText();
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "assignment.txt";
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }
+
+    fillNumericSelect(assignmentNumSelect, 1, 30, 1);
+    fillNumericSelect(nProblemsSelect, 1, 50, 2);
+
+    nProblemsSelect.addEventListener("change", renderProblemRows);
+    document.getElementById("download-btn").addEventListener("click", download);
+
+    renderProblemRows();
+  </script>
+</body>
+</html>

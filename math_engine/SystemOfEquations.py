@@ -2,6 +2,7 @@ import re
 
 from caching.TransitionCacheService import TransitionCacheService
 from math_engine.Equation import Equation
+from math_engine.invalid_transform_patterns import best_unary_invalid_pattern_match
 from sympy import simplify, solve
 
 from transformation_assessment.TransformationAnalyzer import analyze_equation_transition
@@ -66,6 +67,7 @@ class SystemOfEquations:
         next_track_id = 1
 
         for record in equation_steps:
+            invalid_pattern_meta = None
             eq = record["equation"]
             solved_var, solved_rhs = cls._symbolic_solved_form_signature(eq)
             assignment_mode = "new_track"
@@ -85,7 +87,12 @@ class SystemOfEquations:
                 transformation_pick = cls._best_track_from_transformations(eq, track_tails)
                 if transformation_pick is not None:
                     track_id = transformation_pick["track_id"]
-                    assignment_mode = "transformation"
+                    invalid_pattern_meta = transformation_pick.get("invalid_pattern")
+                    assignment_mode = (
+                        "invalid_pattern_match"
+                        if invalid_pattern_meta
+                        else "transformation"
+                    )
                     source_track_id = transformation_pick["track_id"]
                     source_step_num = transformation_pick["source_step_num"]
                     transition = transformation_pick["transition"]
@@ -158,6 +165,7 @@ class SystemOfEquations:
                 "track_id": track_id,
                 "source_track_id": source_track_id,
                 "source_step_num": source_step_num,
+                "invalid_pattern": invalid_pattern_meta,
                 "fallback_warning": bool(assignment_mode == "fallback_similarity"),
                 "warning_message": (
                     "No identifiable transformation source; used equation similarity fallback."
@@ -328,15 +336,61 @@ class SystemOfEquations:
                 )
             )
 
-        if not ranked:
+        if ranked:
+            ranked.sort()
+            best = ranked[-1]
+            return {
+                "track_id": best[5],
+                "transition": best[6],
+                "source_step_num": best[7],
+            }
+
+        # Phase 2: unary invalid-but-logical patterns. Only accept a unique top score
+        # among all track tails (ambiguous ties → None so similarity fallback runs).
+        pattern_rows = []
+        for track_id, tail_record in track_tails.items():
+            tail_eq = tail_record.get("equation")
+            if tail_eq is None:
+                continue
+            transition = TransitionCacheService.get_or_compute_soe_eq_transition(
+                tail_eq,
+                equation,
+                lambda: analyze_equation_transition(tail_eq, equation),
+            )
+            if transition is None:
+                continue
+            p_score, p_id, p_label = best_unary_invalid_pattern_match(tail_eq, equation)
+            if p_score <= 0:
+                continue
+            pattern_rows.append(
+                {
+                    "score": p_score,
+                    "track_id": track_id,
+                    "tail_record": tail_record,
+                    "transition": transition,
+                    "pattern_id": p_id,
+                    "pattern_label": p_label,
+                }
+            )
+
+        if not pattern_rows:
             return None
 
-        ranked.sort()
-        best = ranked[-1]
+        max_score = max(r["score"] for r in pattern_rows)
+        winners = [r for r in pattern_rows if r["score"] == max_score]
+        if len(winners) != 1:
+            return None
+
+        w = winners[0]
         return {
-            "track_id": best[5],
-            "transition": best[6],
-            "source_step_num": best[7],
+            "track_id": w["track_id"],
+            "transition": w["transition"],
+            "source_step_num": w["tail_record"].get("step_num"),
+            "invalid_pattern": {
+                "id": w["pattern_id"],
+                "label": w["pattern_label"],
+                "score": w["score"],
+            },
         }
 
     @classmethod
@@ -488,6 +542,9 @@ class SystemOfEquations:
         if assignment_mode == "transformation":
             score += 35
             reasons.append("identified equation transformation source")
+        elif assignment_mode == "invalid_pattern_match":
+            score += 30
+            reasons.append("unary invalid-transform pattern matched (structured attribution)")
         elif assignment_mode == "fallback_similarity":
             score -= 25
             reasons.append("used similarity fallback attribution")

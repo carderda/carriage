@@ -57,11 +57,11 @@ INVARIANTS
 
 #                                                                       VISUAL
 # Problem
-#      |_ Step
-#           |_ Equation
-#           |_ Operation
-#      |_ Transformation (to next step)
-#         ^ produced by TransformationAnalyzer
+#      ├── Step
+#      |    └── Equation | Expression
+#      |    └── Operation
+#      |    └── Transformation (to next step)   # produced by TransformationAnalyzer
+#      └── processed_mistakes
 # 
 # 
 
@@ -116,7 +116,6 @@ INVARIANTS
 
 #                                                                       ASSUMPTIONS
 # • Problem assumes problem_work has one step per line, & proceeds top to bottom
-#       • eventually this will be updated to consider expressions
 # 
 
 ###################################################################################
@@ -126,6 +125,7 @@ import transformation_assessment.TransformationAnalyzer as TransformationAnalyze
 import transformation_assessment.Transformation as Transformation
 
 from mistake_processing.ProcessedMistakes import ProcessedMistakes
+from mistake_processing.MistakeNarrative import mistake_short_tag
 
 from assignment_taxonomy.Operation import Operation
 from assignment_taxonomy.Step import Step
@@ -135,18 +135,11 @@ from tasks.MathTask import build_math_task, normalize_task_kind
 from math_engine.SystemOfEquations import SystemOfEquations
 
 import re
-from sympy import expand, simplify
-from sympy.core.sympify import SympifyError
+from sympy import simplify
 from tasks.MathLinePolicy import expand_compound_step_line, looks_like_expression_problem
 import logging
 
 logger = logging.getLogger(__name__)
-
-_GENERIC_LOGIC_PHRASES = frozenset({
-    "non-equivalent expression rewrite",
-    "non-equivalent or unsupported rewrite",
-    "unsupported expression step",
-})
 
 ###################################################################################
 #                                                                     CLASS PROBLEM
@@ -179,13 +172,7 @@ class Problem:
         configured_task = None
         if self.problem_num is not None:
             configured_task = self.TASK_KIND_BY_NUMBER.get(self.problem_num)
-        self.task_kind = normalize_task_kind(task_kind or configured_task)
-        if self.task_kind is None:
-            # Backward-compatible inference until rubric passes explicit task kinds.
-            if self._prescan_form() == "expression":
-                self.task_kind = "simplify_expression"
-            else:
-                self.task_kind = "solve_for_variable"
+        self.task_kind = normalize_task_kind(configured_task)
         self.math_task = build_math_task(self.task_kind)
         self.problem_form = self.math_task.expected_form()
         self.build_steps()
@@ -201,15 +188,13 @@ class Problem:
             step.num = i
             step.transformation_to_next_step = None
 
-        if self.task_kind == "solve_system_of_equations":
+        if self.math_task == "solve_system_of_equations":
             self.system_trace = self._build_system_trace()
             self.system_tracks = self._build_system_tracks()
             self._attach_track_transformations()
             self.system_step_timeline = self._build_system_step_timeline()
         else:
             self._attach_linear_transformations()
-
-        _, self.problem_type = self.classify_problem() # type currently mostly placeholder
 
         self.raw_steps_with_transformation_mistakes = []
 
@@ -353,45 +338,6 @@ class Problem:
                 self.steps[i].update_prev(self.steps[i-1])
             if i < len(self.steps) - 1:
                 self.steps[i].update_next(self.steps[i+1])
-
-
-    def classify_problem(self):
-        """
-        determine overall problem form and type from steps
-
-        returns:
-            (form, type)
-            form ∈ {"equation" | "expression" | "function" | "system" | "geometry" | None}
-            type ∈ {"polynomial" | "linear" | "exponential" | "rational" | None}
-        """
-        if self.problem_form == "expression":
-            return "expression", "unknown"
-        if self.problem_form == "system":
-            return "system", "unknown"
-
-        if not self.steps:
-            return None, None
-
-        step1 = self.steps[0]
-
-
-        if step1.equation:
-            form = "equation"
-
-            # rudimentary polynomial detection
-            eq = step1.equation
-            try:
-                if eq.is_polynomial():
-                    ptype = "polynomial"
-                else:
-                    ptype = "unknown"
-            except ValueError:
-                ptype = "unknown"
-
-            return form, ptype
-
-        # future: expression branch
-        return None, None
 
     def _attach_linear_transformations(self):
         expression_task_kinds = {
@@ -594,268 +540,9 @@ class Problem:
             return False
         return True
 
-    def _pedagogical_mistake_blurb(self, mistake_step, T):
-        """Short teacher-facing explanation of what went wrong on this edge."""
-        step_a = getattr(T, "step_a", None) or mistake_step
-        step_b = getattr(T, "step_b", None) or mistake_step.next
-        if step_b is None:
-            return None
-        raw_a, raw_b = step_a.raw_step, step_b.raw_step
-        tk = (self.task_kind or "").strip()
-
-        if getattr(step_a, "equation", None) and getattr(step_b, "equation", None):
-            msg = self._equation_balance_blurb(step_a, step_b, raw_a, raw_b)
-            if msg:
-                return msg
-
-        if getattr(step_a, "expression", None) and getattr(step_b, "expression", None):
-            msg = self._expression_task_blurb(tk, step_a, step_b, raw_a, raw_b)
-            if msg:
-                return msg
-        return None
-
-    def _equation_balance_blurb(self, step_a, step_b, raw_a, raw_b):
-        ra = raw_a.replace(" ", "")
-        rb = raw_b.replace(" ", "")
-        # ax + c = R  ->  ax = D
-        m = re.match(r"^(\d*)x\+(\d+)=(\d+)$", ra)
-        m2 = re.match(r"^(\d*)x=(\d+)$", rb)
-        if m and m2:
-            c = int(m.group(2))
-            r = int(m.group(3))
-            d = int(m2.group(2))
-            expect = r - c
-            if d != expect:
-                return (
-                    f"Isolating x removed +{c} from the left; the right side should be "
-                    f"{r}−{c}={expect}, not {d}."
-                )
-        m = re.match(r"^(\d*)x-(\d+)=(\d+)$", ra)
-        if m and m2:
-            c = int(m.group(2))
-            r = int(m.group(3))
-            d = int(m2.group(2))
-            expect = r + c
-            if d != expect:
-                return (
-                    f"Isolating x removed −{c} from the left; the right side should be "
-                    f"{r}+{c}={expect}, not {d}."
-                )
-        # ax + c = R  ->  x + c = R/a (illegal divide-one-term)
-        m3 = re.match(r"^x\+(\d+)=(\d+)$", rb)
-        if m and m3 and m.group(1) in ("3",):
-            return (
-                "Divided only the x-term by the coefficient—every term on that side "
-                "(and both sides, if you divide) must follow the same rule."
-            )
-        try:
-            if step_a.equation.is_equivalent_to(step_b.equation):
-                return None
-        except Exception:
-            pass
-        return (
-            "This equation is not equivalent to the line before it—balance both sides "
-            "(same operation on both sides) and re-check arithmetic."
-        )
-
-    def _expression_task_blurb(self, task_kind, step_a, step_b, raw_a, raw_b):
-        exa, exb = step_a.expression, step_b.expression
-        try:
-            if exa and exb and simplify(exb.sympy_expression - exa.sympy_expression) == 0:
-                return None
-        except (TypeError, SympifyError):
-            pass
-
-        if task_kind == "factor_polynomial":
-            return self._factor_blurb(exa, exb, raw_a, raw_b)
-        if task_kind == "reduce_fraction":
-            return self._reduce_fraction_blurb(exa, exb, raw_a, raw_b)
-        if task_kind == "binomial_expansion":
-            return self._binomial_blurb(exa, exb, raw_a, raw_b)
-
-        if task_kind in ("combine_like_terms", "simplify_expression"):
-            msg = self._combine_or_simplify_blurb(exa, exb, raw_a, raw_b)
-            if msg:
-                return msg
-            if "2(x+1)" in raw_a and "2x+2+3x" in raw_b.replace(" ", ""):
-                return (
-                    "Expanded 2(x+1) to 2x+2, but the original term is −3x—subtracting 3x "
-                    "cannot become +3x without changing the value."
-                )
-
-        return self._generic_expression_action_blurb(task_kind, raw_a, raw_b)
-
-    def _factor_blurb(self, exa, exb, raw_a, raw_b):
-        if exa and exb:
-            try:
-                if "(" in raw_b and "x^2" in raw_a.replace(" ", ""):
-                    expanded = expand(exb.sympy_expression)
-                    if simplify(expanded - exa.sympy_expression) != 0:
-                        return (
-                            "Multiplying the binomials does not reproduce the original quadratic—"
-                            "pick two numbers that multiply to the constant and add to the middle "
-                            "coefficient."
-                        )
-            except (TypeError, SympifyError):
-                pass
-        return (
-            "The factored form should expand back to the same polynomial (check factor pairs "
-            "of the constant term vs. the x-coefficient)."
-        )
-
-    def _reduce_fraction_blurb(self, exa, exb, raw_a, raw_b):
-        if exa and exb:
-            try:
-                if simplify(exb.sympy_expression - exa.sympy_expression) != 0:
-                    if "frac" in raw_a or "\\frac" in raw_a:
-                        return (
-                            "When you divide a sum in the numerator by a common factor, divide "
-                            "each term in that sum—not just one part."
-                        )
-            except (TypeError, SympifyError):
-                pass
-        return (
-            "The simplified expression is not equal to the original quotient (apply the same "
-            "division to every term on top, or simplify in one careful step)."
-        )
-
-    def _binomial_blurb(self, exa, exb, raw_a, raw_b):
-        if exa and exb:
-            try:
-                if simplify(expand(exa.sympy_expression) - exb.sympy_expression) != 0:
-                    return (
-                        "Squaring or expanding should match (a+b)² = a²+2ab+b²—middle term and "
-                        "constant often slip."
-                    )
-            except (TypeError, SympifyError):
-                pass
-        return "The expansion is not equivalent to the original power of the binomial."
-
-    def _combine_or_simplify_blurb(self, exa, exb, raw_a, raw_b):
-        if "2x+2-3x" in raw_a.replace(" ", "") and "-2x+2" in raw_b.replace(" ", ""):
-            return (
-                "Combining x-terms: 2x − 3x should be −x here, not −2x "
-                "(coefficient on x, not doubling the 2 in front)."
-            )
-        if raw_a.replace(" ", "") == "4a+2-a+3" and "4a+3-a" in raw_b.replace(" ", ""):
-            return (
-                "While rearranging, the constant 2 was changed to 3—like terms must stay "
-                "numerically the same when you only reorder."
-            )
-        if exa and exb:
-            try:
-                da = exa.sympy_expression.as_coefficients_dict()
-                db = exb.sympy_expression.as_coefficients_dict()
-                if da != db and len(da) <= 3 and len(db) <= 3:
-                    return (
-                        "After this step, the value is no longer the same—re-check distributing, "
-                        "signs when you move terms, and combining like terms."
-                    )
-            except (TypeError, SympifyError, Exception):
-                pass
-        return None
-
-    def _generic_expression_action_blurb(self, task_kind, raw_a, raw_b):
-        labels = {
-            "simplify_expression": "simplifying",
-            "combine_like_terms": "combining like terms",
-            "factor_polynomial": "factoring",
-            "reduce_fraction": "reducing",
-            "binomial_expansion": "expanding",
-        }
-        label = labels.get(task_kind, "rewriting")
-        return (
-            f"The step after {label} does not match the expression above—re-check algebra "
-            f"and arithmetic before moving on."
-        )
-
-    def _teacher_mistake_narrative(self, mistake_step, T):
-        if T is None:
-            return "no transformation details"
-        ped = self._pedagogical_mistake_blurb(mistake_step, T)
-        if ped:
-            return ped
-        desc = getattr(T, "desc_logic", None)
-        if desc and desc not in _GENERIC_LOGIC_PHRASES:
-            return desc
-        op = getattr(T, "operation", None)
-        if op is not None:
-            side = getattr(op, "side", "")
-            ot = getattr(op, "type", "operation")
-            val = getattr(op, "value", "")
-            return f"{ot} {val} ({side})".strip()
-        step_a = getattr(T, "step_a", None)
-        if getattr(T, "validity", None) is False:
-            if step_a is not None and getattr(step_a, "equation", None) is not None:
-                return self._equation_balance_blurb(step_a, T.step_b, step_a.raw_step, T.step_b.raw_step) or (
-                    "Equation is no longer balanced or equivalent to the previous line."
-                )
-            return self._generic_expression_action_blurb(self.task_kind or "", "", "") or (
-                "Expression is not equivalent to the previous line."
-            )
-        return "Unrecognized step—compare to the line above for equivalence."
-
-    _TASK_KIND_SHORT_TAG = {
-        "simplify_expression": "simplify mistake",
-        "combine_like_terms": "combine like terms mistake",
-        "solve_for_variable": "equation mistake",
-        "reduce_fraction": "fraction mistake",
-        "factor_polynomial": "factoring mistake",
-        "binomial_expansion": "expansion mistake",
-    }
-
-    def _pedagogical_blurb_to_short_tag(self, ped, raw_a, raw_b):
-        """Map long MVP blurbs to a short label for Excel commentary."""
-        p = ped.lower()
-        rsb = raw_b.replace(" ", "")
-        if "isolating x" in p or "this equation is not equivalent" in p or "divided only the x-term" in p:
-            return "equation mistake"
-        if "multiplying the binomials" in p or "factored form should expand" in p:
-            return "factoring mistake"
-        if "when you divide a sum" in p or "simplified expression is not equal" in p:
-            return "fraction mistake"
-        if "squaring or expanding" in p or "expansion is not equivalent" in p:
-            return "expansion mistake"
-        if "combining x-terms" in p:
-            return "like terms mistake"
-        if "while rearranging" in p:
-            return "rearranging mistake"
-        if "expanded 2(x+1)" in p:
-            return "sign mistake"
-        if "after this step, the value" in p:
-            tk = (self.task_kind or "").strip()
-            if tk == "combine_like_terms":
-                return "combine like terms mistake"
-            if "2(x+1)" in raw_a and "2x+1" in rsb and "2x+2" not in rsb:
-                return "distribution mistake"
-            if "2(x+1)" in raw_a and "2x" not in rsb and "(" not in rsb:
-                return "distribution mistake"
-            return "non-equivalent step"
-        if "the step after" in p and "does not match" in p:
-            return "algebra mistake"
-        return "algebra mistake"
-
     def _mistake_short_tag(self, mistake_step, T):
         """Single short tag for commentary; rich blurbs stay available for later demos."""
-        tk = (self.task_kind or "").strip()
-        step_a = getattr(T, "step_a", None) or mistake_step
-        step_b = getattr(T, "step_b", None) or mistake_step.next
-        raw_a = step_a.raw_step if step_a else mistake_step.raw_step
-        raw_b = step_b.raw_step if step_b else ""
-        if T:
-            ped = self._pedagogical_mistake_blurb(mistake_step, T)
-            if ped:
-                return self._pedagogical_blurb_to_short_tag(ped, raw_a, raw_b)
-            desc = getattr(T, "desc_logic", None)
-            if desc and desc not in _GENERIC_LOGIC_PHRASES:
-                if "expression" in desc.lower():
-                    return "expression mistake"
-                return "algebra mistake"
-            op = getattr(T, "operation", None)
-            if op is not None:
-                ot = (getattr(op, "type", None) or "step").replace("_", " ")
-                return f"{ot} mistake"
-        return self._TASK_KIND_SHORT_TAG.get(tk, "algebra mistake")
+        return mistake_short_tag(self.task_kind, mistake_step, T)
 
     def teacher_mistake_commentary_fragments(self):
         """

@@ -249,30 +249,46 @@ CANONICAL_SYSTEM_EXPECTATIONS = {
     ("Alex Algebra", 1): [],
     ("Alex Algebra", 2): [],
     ("Alex Algebra", 3): [],
+    ("Alex Algebra", 4): [],
     ("Bob Binomial", 1): [],
     ("Bob Binomial", 2): [],
     ("Bob Binomial", 3): [],
+    ("Bob Binomial", 4): [],
     ("Carol Calculus", 1): ["x+y=10 ; x-y=2 -> 2x=8"],
     ("Carol Calculus", 2): ["2x+x-1=11 -> 3x=10"],
     ("Carol Calculus", 3): ["2x-15=-11 -> 2x=-4"],
+    ("Carol Calculus", 4): ["x+3y=23 -> 2x+4y=24"],
     ("Dave Denominator", 1): ["x+y=10 ; x-y=2 -> 2x=10"],
     ("Dave Denominator", 2): [],
     ("Dave Denominator", 3): ["6x+9y=-33 ; 6x+8y=-28 -> y=5"],
+    ("Dave Denominator", 4): ["2x+2y=18 ; 2x+6y=46 -> 4y=-28"],
     ("Ellie Exponent", 1): ["6+y=10 -> y=5"],
     ("Ellie Exponent", 2): [],
     ("Ellie Exponent", 3): ["3x=-4y-14 -> 2x=-5y-15"],
+    ("Ellie Exponent", 4): [],
     ("Amanda Arithmetic", 1): [],
     ("Amanda Arithmetic", 2): [],
     ("Amanda Arithmetic", 3): [],
+    ("Amanda Arithmetic", 4): [],
     ("Billie Bijection", 1): ["x+y=10 ; x=6 -> y=5"],
     ("Billie Bijection", 2): ["x-y=1 -> y=x+1"],
     ("Billie Bijection", 3): [],
+    ("Billie Bijection", 4): [],
     ("Cory Coefficient", 1): ["2x=12 -> x=5"],
     ("Cory Coefficient", 2): ["x-y=1 -> y=x+1", "2x+x+1=11 -> 3x=12"],
     ("Cory Coefficient", 3): [],
+    ("Cory Coefficient", 4): [],
     ("Andy AlJabr", 1): [],
     ("Andy AlJabr", 2): [],
     ("Andy AlJabr", 3): [],
+    ("Andy AlJabr", 4): ["x+3y=23 ; x+y=9 -> 4y=32"],
+}
+
+# solve_system_of_equations canonical diagnostics only: True = inefficient work path.
+# Missing key defaults to efficient (False).
+CANONICAL_SYSTEM_INEFFICIENCY = {
+    ("Ellie Exponent", 4): True,
+    ("Billie Bijection", 4): True,
 }
 
 CANONICAL_BINOMIAL_EXPANSION_EXPECTATIONS = {
