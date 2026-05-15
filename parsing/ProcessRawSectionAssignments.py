@@ -299,6 +299,9 @@ def split_into_problems(student_lines):
     """ 
     split student_lines into problems; problems a list of (num, ["l1","l2","l3"], task_kind) tuples.
     task_kind is None unless a line matching ``Task: <kind>`` appears in that problem block.
+    Compound-line expansion uses the known task's form once ``Task:`` has been seen; lines before
+    that use the conservative ``problem_form=None`` rule. :class:`~assignment_taxonomy.Problem.Problem`
+    still requires a resolved task_kind (explicit ``Task:`` and/or rubric default from the gradebook).
 
     input:
         student_lines
@@ -335,7 +338,12 @@ def split_into_problems(student_lines):
                 if task_match:
                     current_problem_task = _validated_task_kind(task_match.group(1))
                     continue
-                expanded_lines = expand_compound_step_line(line)
+                expansion_form = None
+                if current_problem_task:
+                    expansion_form = build_math_task(
+                        current_problem_task
+                    ).expected_form()
+                expanded_lines = expand_compound_step_line(line, expansion_form)
                 current_problem_lines.extend(expanded_lines)
 
     if current_problem_num is None:

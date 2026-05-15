@@ -8,6 +8,14 @@ import time
 
 from caching.TransitionCacheService import TransitionCacheService
 
+# Default section export for local runs (override when grading another file).
+TARGET_FILE = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    "data",
+    "algI_raw_section_assignments",
+    "solve_for_variable.txt",
+)
+
 
 
 
@@ -60,6 +68,7 @@ def main():
 
     if not args.quiet:
         print(f"imports done: {time.time() - start:.2f}s")
+        print(f"Input section export: {os.path.abspath(TARGET_FILE)}")
 
     section_gradebook = SectionGradebook(filename=TARGET_FILE, print_flag=print_flag)
     if not args.quiet:
@@ -75,10 +84,6 @@ def main():
     report_start = time.time()
     section_gradebook.full_report()
 
-    if not args.quiet:
-        print(f"report generation done: {time.time() - report_start:.2f}s")
-        print(f"full report done: {time.time() - start:.2f}s")
-
     base = os.path.dirname(os.path.abspath(__file__))
     out_dir = os.path.join(base, "outputs")
     paths = sorted(
@@ -88,11 +93,14 @@ def main():
     )
     rel = [os.path.relpath(p, base) for p in paths]
 
-    if args.quiet:
+    if not args.quiet:
+        print(f"report generation done: {time.time() - report_start:.2f}s")
+        print(f"full report done: {time.time() - start:.2f}s")
         if rel:
-            print("Wrote:", ", ".join(rel))
+            print("Excel written:", ", ".join(rel))
         else:
-            print("No .xlsx files found under outputs/")
+            print("Excel written: (none under outputs/ — check full_report / errors)")
+
     print(f"executed in {time.time() - start:.2f}s")
 
 

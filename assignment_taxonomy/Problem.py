@@ -39,7 +39,7 @@ INVARIANTS
 #       DLL as above via Step.prev & Step.next
 #
 #   self.problem_form: str
-#       "equation" | "expression" | None
+#       "equation" | "expression" | "system" | None
 #
 #   self.problem_type: str
 #       "polynomial" | "linear" | None
@@ -126,6 +126,10 @@ import transformation_assessment.Transformation as Transformation
 
 from mistake_processing.ProcessedMistakes import ProcessedMistakes
 from mistake_processing.MistakeNarrative import mistake_short_tag
+from mistake_processing.MistakeNarrative import (
+    invalid_operation_string,
+    invalid_soe_operation_string,
+)
 
 from assignment_taxonomy.Operation import Operation
 from assignment_taxonomy.Step import Step
@@ -136,7 +140,7 @@ from math_engine.SystemOfEquations import SystemOfEquations
 
 import re
 from sympy import simplify
-from tasks.MathLinePolicy import expand_compound_step_line, looks_like_expression_problem
+from tasks.MathLinePolicy import expand_compound_step_line
 import logging
 
 logger = logging.getLogger(__name__)
@@ -169,11 +173,22 @@ class Problem:
         self.problem_num = problem_num
         self.steps = []
         self.ignored_system_rewrite_steps = []
-        configured_task = None
+        explicit = normalize_task_kind(task_kind)
+        rubric_kind = None
         if self.problem_num is not None:
-            configured_task = self.TASK_KIND_BY_NUMBER.get(self.problem_num)
-        self.task_kind = normalize_task_kind(configured_task)
-        self.math_task = build_math_task(self.task_kind)
+            rubric_kind = normalize_task_kind(
+                self.TASK_KIND_BY_NUMBER.get(self.problem_num)
+            )
+        resolved = explicit or rubric_kind
+        if not resolved:
+            raise ValueError(
+                f"Problem {self.problem_num}: task_kind is required. Add a "
+                "`Task: <kind>` line for this problem in the section export, or set "
+                "Problem.configure_task_rubric (e.g. SectionGradebook filename default "
+                "or PILOT_PROBLEM_TASK_LOOKUP) so this problem number has a task kind."
+            )
+        self.math_task = build_math_task(resolved)
+        self.task_kind = self.math_task.task_kind
         self.problem_form = self.math_task.expected_form()
         self.build_steps()
         self.link_steps()
@@ -188,7 +203,7 @@ class Problem:
             step.num = i
             step.transformation_to_next_step = None
 
-        if self.math_task == "solve_system_of_equations":
+        if self.task_kind == "solve_system_of_equations":
             self.system_trace = self._build_system_trace()
             self.system_tracks = self._build_system_tracks()
             self._attach_track_transformations()
@@ -318,14 +333,6 @@ class Problem:
             raw = str(getattr(eq, "sympy_equation", eq))
             return raw.replace(" ", "")
 
-    def _prescan_form(self):
-        """
-        Lightweight pre-scan to set form before full Step parsing.
-        """
-        if looks_like_expression_problem(self.raw_work):
-            return "expression"
-        return None
-    
     def link_steps(self):
         """
         for each step in self.steps,
@@ -544,6 +551,21 @@ class Problem:
         """Single short tag for commentary; rich blurbs stay available for later demos."""
         return mistake_short_tag(self.task_kind, mistake_step, T)
 
+    def _invalid_operation_string(self, T):
+        return invalid_operation_string(T)
+
+    def _invalid_soe_operation_string(self, step, T):
+        soe_transition = None
+        if getattr(step, "num", None) is not None:
+            assign = self.system_trace.get("track_assignment_by_step_num", {}).get(
+                step.num
+            )
+            if assign:
+                soe_transition = assign.get("transition")
+        return invalid_soe_operation_string(
+            T, track_assignment_transition=soe_transition
+        )
+
     def teacher_mistake_commentary_fragments(self):
         """
         Teacher-facing lines for Excel/commentary: step index, raw edge, short mistake tag.
@@ -552,14 +574,26 @@ class Problem:
         fragments = []
         if not self.processed_mistakes:
             return fragments
-        pn = self.problem_num if self.problem_num is not None else "?"
+        p = self.problem_num if self.problem_num is not None else "?"
         for step in self.processed_mistakes:
             T = getattr(step, "transformation_to_next_step", None)
             nxt = step.next.raw_step if step.next else "<end>"
             tag = self._mistake_short_tag(step, T)
-            fragments.append(
-                f"mistake Prob{pn} Step{step.num}: {step.raw_step} -> {nxt} ; {tag}"
+            if self.task_kind == "solve_system_of_equations":
+                op = self._invalid_soe_operation_string(step, T)
+                if not op:
+                    disp = self.diagnostic_transition_display_for_step(step)
+                    edge = f"{step.raw_step} -> {nxt}"
+                    if disp and disp.strip() != edge.strip():
+                        op = disp
+            else:
+                op = self._invalid_operation_string(T)
+            line = (
+                f"mistake Prob{p} Step{step.num}: {step.raw_step} -> {nxt} ; {tag}"
             )
+            if op:
+                line = f"{line}\n{op}"
+            fragments.append(line)
         return fragments
 
     def excel_commentary_fragments(self):
@@ -567,7 +601,8 @@ class Problem:
         Lines for Excel commentary: processed mistakes (tags from
         ``_mistake_short_tag``, e.g. equation mistake); for **system** problems with
         no processed mistakes, also append inferred combine edges as
-        ``P{n}: <eq> ; <eq> -> <derived> ; SOE mistake`` (SOE-specific display only).
+        ``P{n}: <eq> ; <eq> -> <derived> ; SOE mistake`` (SOE-specific display only),
+        plus a second line when the edge matches ``derived_events`` (elimination check).
         """
         base = self.teacher_mistake_commentary_fragments()
         if base:
@@ -575,8 +610,15 @@ class Problem:
         if self.problem_form == "system":
             inferred = self.diagnostic_inferred_system_mistake_edges()
             if inferred:
-                pn = self.problem_num if self.problem_num is not None else "?"
-                return [f"P{pn}: {edge} ; SOE mistake" for edge in inferred]
+                p = self.problem_num if self.problem_num is not None else "?"
+                out = []
+                for edge in inferred:
+                    line = f"P{p}: {edge} ; SOE mistake"
+                    extra = self.soe_diagnostics.inferred_soe_commentary_supplement(edge)
+                    if extra:
+                        line = f"{line}\n{extra}"
+                    out.append(line)
+                return out
         return []
 
     def diagnostic_transition_key_for_step(self, step):

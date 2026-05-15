@@ -1,7 +1,4 @@
-import logging
-
-logger = logging.getLogger(__name__)
-# CARGO_GG Operation
+# CARGO_GG                                                              Operation
 
 """
 ROLE: Stores information about the Transformation between two Step objects,
@@ -78,7 +75,7 @@ INVARIANTS
 #                             in HS algebra that I've defined
 #
 
-# supported types: add_term | multiply | divide
+# supported types: add_term | add_term_mismatch | subtract_term | multiply | divide | move_term_across_equals_sign | …
 
 #                                                                  DATA FLOW IN/OUT
 # in: 
@@ -93,7 +90,12 @@ INVARIANTS
 
 #                                                                       ASSUMPTIONS
 # • gets accurate info from TransformationAnalyzer
-# 
+
+###################################################################################
+
+import logging
+
+logger = logging.getLogger(__name__)
 
 ###################################################################################
 
@@ -106,3 +108,5 @@ class Operation:
         self.value = value      # sympy expression
         self.side = side        # "both sides", "lhs only", "rhs only"
 
+    def __str__(self):
+        return f"operation {self.type}, value {self.value}, side {self.side}"

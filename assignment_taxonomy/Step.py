@@ -47,12 +47,13 @@ INVARIANTS:
 #   self.transformation_to_next_step = Transformation(Step, NextStep)
 # 
 # see Equation.py for info on Equation Attributes,
+#     Expression.py for info on Expression Attributes,
 #     Transformation.py for info on Transformation
 
 
 #                                                                             VISUAL
 # Step
-#   |_ Equation
+#   |_ Equation | Expression
 #   |_ Transformation
 #               |_ Operation
 

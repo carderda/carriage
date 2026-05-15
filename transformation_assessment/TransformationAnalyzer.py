@@ -193,10 +193,15 @@ class EquationTransformationAnalyzer:
         elif lhs_delta == 0 and rhs_delta != 0:
             op = Operation("add_term", rhs_delta, "rhs_only")
 
+        if op is None:
+            imb = self._detect_imbalanced_additive_term(eq_a, eq_b)
+            if imb is not None:
+                op = imb
+
 ##############################################################################################
 #                                                           multiplied / divided by a constant
 
-        elif eq_a.lhs != 0 and eq_a.rhs != 0:
+        if op is None and eq_a.lhs != 0 and eq_a.rhs != 0:
             lhs_times = simplify(eq_b.lhs/eq_a.lhs)
             rhs_times = simplify(eq_b.rhs/eq_a.rhs)
 
@@ -225,11 +230,11 @@ class EquationTransformationAnalyzer:
 ##############################################################################################
 #                                                                              erroneous moves
 
-        elif lhs_delta == -rhs_delta:
-            op = Operation("move_term", abs(lhs_delta), "across_equals_sign")
+        if op is None and lhs_delta == -rhs_delta:
+            op = Operation("move_term_across_equals_sign", abs(lhs_delta), "across_equals_sign")
             # 2+3x=5 -> 2=3x+5
 
-        elif lhs_delta == rhs_delta == 0:
+        if op is None and lhs_delta == rhs_delta == 0:
             if eq_b.num_terms < eq_a.num_terms:
                 op = Operation("combined_like_terms", 0, "HELLO")
             else:
@@ -237,6 +242,58 @@ class EquationTransformationAnalyzer:
 
 
         return T, op
+
+    def _detect_imbalanced_additive_term(self, eq_a, eq_b):
+        """
+        HS isolate: student removes or adds a single additive term on one side but the
+        other side does not match the balanced arithmetic (e.g. 3x+9=24 -> 3x=16:
+        removing 9 from the LHS implies rhs should be 24-9=15, not 16).
+
+        Uses ``Equation.terms_lhs`` / ``terms_rhs`` (SymPy ``as_ordered_terms`` on
+        each side). Returns an Operation when exactly one listed term explains the
+        change on that side and the opposite side is wrong; otherwise None.
+        """
+        if eq_a is None or eq_b is None:
+            return None
+        try:
+            if eq_a.is_equivalent_to(eq_b):
+                return None
+        except Exception:
+            return None
+
+        def _same(a, b):
+            try:
+                return simplify(a - b) == 0
+            except Exception:
+                return False
+
+        # LHS: removed t  =>  eq_b.lhs == eq_a.lhs - t  ; balanced rhs == eq_a.rhs - t
+        for t in eq_a.terms_lhs:
+            if t == 0:
+                continue
+            if _same(eq_b.lhs, eq_a.lhs - t):
+                expected_rhs = simplify(eq_a.rhs - t)
+                if not _same(eq_b.rhs, expected_rhs):
+                    return Operation("subtract_term_mismatch", t, "imbalanced_both_sides")
+            # LHS: added t  =>  eq_b.lhs == eq_a.lhs + t  ; balanced rhs == eq_a.rhs + t
+            if _same(eq_b.lhs, eq_a.lhs + t):
+                expected_rhs = simplify(eq_a.rhs + t)
+                if not _same(eq_b.rhs, expected_rhs):
+                    return Operation("add_term_mismatch", t, "imbalanced_both_sides")
+
+        for t in eq_a.terms_rhs:
+            if t == 0:
+                continue
+            if _same(eq_b.rhs, eq_a.rhs - t):
+                expected_lhs = simplify(eq_a.lhs - t)
+                if not _same(eq_b.lhs, expected_lhs):
+                    return Operation("subtract_term_mismatch", t, "imbalanced_both_sides")
+            if _same(eq_b.rhs, eq_a.rhs + t):
+                expected_lhs = simplify(eq_a.lhs + t)
+                if not _same(eq_b.lhs, expected_lhs):
+                    return Operation("add_term_mismatch", t, "imbalanced_both_sides")
+
+        return None
 
     def _integer_divisor_from_scale(self, scale):
         """

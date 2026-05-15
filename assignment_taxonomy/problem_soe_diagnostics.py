@@ -218,6 +218,28 @@ class ProblemSOEDiagnostics:
 
         return inferred
 
+    def inferred_soe_commentary_supplement(self, edge_label: str):
+        """
+        One-line teacher context for an inferred SOE combine edge, when the label
+        matches a row in ``derived_events_by_step_num`` (elimination-check path).
+        """
+        if not edge_label:
+            return None
+        for _, evt in self.problem.system_trace.get(
+            "derived_events_by_step_num", {}
+        ).items():
+            if evt.get("label") != edge_label:
+                continue
+            src = evt.get("source_step_nums") or []
+            der = evt.get("derived_step_num")
+            if len(src) >= 2 and der is not None:
+                return (
+                    f"elimination check: source steps {src[0]}, {src[1]} "
+                    f"→ derived step {der} is not a valid ± combine of the two residuals"
+                )
+            return None
+        return None
+
     def is_symbolic_solve_rewrite_edge(self, step, nxt):
         eq_a = getattr(step, "equation", None)
         eq_b = getattr(nxt, "equation", None)
