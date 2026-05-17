@@ -1,21 +1,30 @@
 # CARGO_GG MistakeNarrative
 """Teacher-facing mistake lines from invalid step transitions.
 
-Equation/expression tasks use :func:`invalid_operation_string` (``str(T.operation)`` only).
+Primary lines use :func:`mistake_teacher_primary_tag` (machine ``task_kind`` →
+teacher-readable phrase). Optional second lines use :func:`invalid_operation_string`
+or SOE-specific detail.
 
-SOE tasks additionally use :func:`invalid_soe_operation_string`, which falls back to
-Layer-1 ``transition_result`` and to ``SystemOfEquations`` track-assignment snapshots
-when ``T.operation`` is missing.
+For the stdlib ``typing`` module: see
+https://docs.python.org/3/library/typing.html — in a REPL, ``help(typing.Sequence)``
+or ``help(typing.Callable)`` (no ``man`` page; ``man`` is for shell commands).
+
+``inferred_soe_commentary_supplement`` and ``inferred_system_mistake_edges`` are
+**not** defined here: :class:`assignment_taxonomy.Problem.Problem` injects
+callables implemented on ``Problem`` / :class:`assignment_taxonomy.problem_soe_diagnostics.ProblemSOEDiagnostics`
+so this module never imports ``Problem`` (avoids cycles).
 """
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
-_TASK_KIND_SHORT_TAG = {
+# Machine task_kind → teacher-facing first-line tag (expression tasks stay specific).
+_TASK_KIND_TEACHER_READABLE = {
+    "solve_system_of_equations": "SOE mistake",
+    "solve_for_variable": "equation mistake",
     "simplify_expression": "simplify mistake",
     "combine_like_terms": "combine like terms mistake",
-    "solve_for_variable": "equation mistake",
     "reduce_fraction": "fraction mistake",
     "factor_polynomial": "factoring mistake",
     "binomial_expansion": "expansion mistake",
@@ -24,6 +33,38 @@ _TASK_KIND_SHORT_TAG = {
 
 def _norm_task_kind(task_kind: Optional[str]) -> str:
     return (task_kind or "").strip()
+
+
+def mistake_teacher_primary_tag(
+    problem_form: Optional[str], task_kind: Optional[str]
+) -> str:
+    """
+    First-line ``… ; <tag>`` suffix: prefer explicit ``task_kind`` label, else ``problem_form``.
+    """
+    tk = _norm_task_kind(task_kind)
+    if tk in _TASK_KIND_TEACHER_READABLE:
+        return _TASK_KIND_TEACHER_READABLE[tk]
+    pf = (problem_form or "").strip()
+    if pf == "system":
+        return "SOE mistake"
+    if pf == "expression":
+        return "expression mistake"
+    if pf == "equation":
+        return "equation mistake"
+    return "algebra mistake"
+
+
+def mistake_family_suffix(
+    problem_form: Optional[str], task_kind: Optional[str]
+) -> str:
+    """Backward-compatible alias for :func:`mistake_teacher_primary_tag`."""
+    return mistake_teacher_primary_tag(problem_form, task_kind)
+
+
+def mistake_short_tag(task_kind: Optional[str], mistake_step: Any, T: Any) -> str:
+    """Backward-compat; ``mistake_step`` and ``T`` are ignored."""
+    _ = (mistake_step, T)
+    return mistake_teacher_primary_tag(None, task_kind)
 
 
 def invalid_operation_string(T: Any) -> Optional[str]:
@@ -76,12 +117,101 @@ def invalid_soe_operation_string(
     return None
 
 
-def mistake_short_tag(task_kind: Optional[str], mistake_step: Any, T: Any) -> str:
-    """Short tag: operation ``type`` when invalid + classified; else task-kind default."""
-    tk = _norm_task_kind(task_kind)
-    if T and getattr(T, "validity", None) is False:
-        op = getattr(T, "operation", None)
-        if op is not None:
-            ot = (getattr(op, "type", None) or "step").replace("_", " ")
-            return f"{ot} mistake"
-    return _TASK_KIND_SHORT_TAG.get(tk, "algebra mistake")
+def _track_assignment_transition(
+    system_trace: Dict[str, Any], step: Any
+) -> Optional[Dict[str, Any]]:
+    if getattr(step, "num", None) is None:
+        return None
+    assign = system_trace.get("track_assignment_by_step_num", {}).get(step.num)
+    if assign:
+        return assign.get("transition")
+    return None
+
+
+def teacher_mistake_commentary_fragments(
+    *,
+    problem_num: Optional[int],
+    task_kind: str,
+    problem_form: Optional[str],
+    processed_mistakes: Sequence[Any],
+    system_trace: Dict[str, Any],
+    diagnostic_transition_display: Callable[[Any], str],
+    inferred_system_mistake_edges: Optional[Callable[[], List[str]]] = None,
+    inferred_soe_commentary_supplement: Optional[Callable[[str], Optional[str]]] = None,
+) -> List[str]:
+    """
+    All teacher-facing mistake lines for a problem: processed step mistakes, and
+    when there are none on a system problem, inferred SOE combine edges (same strings
+    Excel uses).
+    """
+    fragments: List[str] = []
+    p = problem_num if problem_num is not None else "?"
+    tag = mistake_teacher_primary_tag(problem_form, task_kind)
+
+    for step in processed_mistakes:
+        T = getattr(step, "transformation_to_next_step", None)
+        nxt = step.next.raw_step if step.next else "<end>"
+        if task_kind == "solve_system_of_equations":
+            op = invalid_soe_operation_string(
+                T,
+                track_assignment_transition=_track_assignment_transition(
+                    system_trace, step
+                ),
+            )
+            if not op:
+                disp = diagnostic_transition_display(step)
+                edge = f"{step.raw_step} -> {nxt}"
+                if disp and disp.strip() != edge.strip():
+                    op = disp
+        else:
+            op = invalid_operation_string(T)
+        line = (
+            f"mistake Prob{p} Step{step.num}: {step.raw_step} -> {nxt} ; {tag}"
+        )
+        if op:
+            line = f"{line}\n{op}"
+        fragments.append(line)
+
+    if (
+        not fragments
+        and problem_form == "system"
+        and inferred_system_mistake_edges is not None
+        and inferred_soe_commentary_supplement is not None
+    ):
+        inferred = inferred_system_mistake_edges()
+        if inferred:
+            for edge in inferred:
+                line = f"P{p}: {edge} ; SOE mistake"
+                extra = inferred_soe_commentary_supplement(edge)
+                if extra:
+                    line = f"{line}\n{extra}"
+                fragments.append(line)
+
+    return fragments
+
+
+def excel_commentary_fragments(
+    *,
+    problem_num: Optional[int],
+    task_kind: str,
+    problem_form: Optional[str],
+    processed_mistakes: Sequence[Any],
+    system_trace: Dict[str, Any],
+    diagnostic_transition_display: Callable[[Any], str],
+    inferred_system_mistake_edges: Callable[[], List[str]],
+    inferred_soe_commentary_supplement: Callable[[str], Optional[str]],
+) -> List[str]:
+    """
+    Same strings as :func:`teacher_mistake_commentary_fragments` when given the same
+    inputs (Excel pulls commentary from the problem layer; reporting stays separate).
+    """
+    return teacher_mistake_commentary_fragments(
+        problem_num=problem_num,
+        task_kind=task_kind,
+        problem_form=problem_form,
+        processed_mistakes=processed_mistakes,
+        system_trace=system_trace,
+        diagnostic_transition_display=diagnostic_transition_display,
+        inferred_system_mistake_edges=inferred_system_mistake_edges,
+        inferred_soe_commentary_supplement=inferred_soe_commentary_supplement,
+    )

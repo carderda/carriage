@@ -125,10 +125,9 @@ import transformation_assessment.TransformationAnalyzer as TransformationAnalyze
 import transformation_assessment.Transformation as Transformation
 
 from mistake_processing.ProcessedMistakes import ProcessedMistakes
-from mistake_processing.MistakeNarrative import mistake_short_tag
 from mistake_processing.MistakeNarrative import (
-    invalid_operation_string,
-    invalid_soe_operation_string,
+    excel_commentary_fragments as mn_excel_commentary_fragments,
+    teacher_mistake_commentary_fragments as mn_teacher_mistake_commentary_fragments,
 )
 
 from assignment_taxonomy.Operation import Operation
@@ -547,79 +546,31 @@ class Problem:
             return False
         return True
 
-    def _mistake_short_tag(self, mistake_step, T):
-        """Single short tag for commentary; rich blurbs stay available for later demos."""
-        return mistake_short_tag(self.task_kind, mistake_step, T)
-
-    def _invalid_operation_string(self, T):
-        return invalid_operation_string(T)
-
-    def _invalid_soe_operation_string(self, step, T):
-        soe_transition = None
-        if getattr(step, "num", None) is not None:
-            assign = self.system_trace.get("track_assignment_by_step_num", {}).get(
-                step.num
-            )
-            if assign:
-                soe_transition = assign.get("transition")
-        return invalid_soe_operation_string(
-            T, track_assignment_transition=soe_transition
+    def _mistake_narrative_kwargs(self):
+        """Bundle for :mod:`mistake_processing.MistakeNarrative` (teacher + Excel commentary)."""
+        return dict(
+            problem_num=self.problem_num,
+            task_kind=self.task_kind,
+            problem_form=self.problem_form,
+            processed_mistakes=self.processed_mistakes,
+            system_trace=self.system_trace,
+            diagnostic_transition_display=self.diagnostic_transition_display_for_step,
+            inferred_system_mistake_edges=self.diagnostic_inferred_system_mistake_edges,
+            inferred_soe_commentary_supplement=self.soe_diagnostics.inferred_soe_commentary_supplement,
         )
 
     def teacher_mistake_commentary_fragments(self):
         """
-        Teacher-facing lines for Excel/commentary: step index, raw edge, short mistake tag.
-        Example: ``mistake Prob2 Step3: 3x+9=24 -> 3x=16 ; equation mistake``
+        Teacher-facing lines: step mistakes and, for system problems with no step mistakes,
+        inferred SOE edges (see :mod:`mistake_processing.MistakeNarrative`).
         """
-        fragments = []
-        if not self.processed_mistakes:
-            return fragments
-        p = self.problem_num if self.problem_num is not None else "?"
-        for step in self.processed_mistakes:
-            T = getattr(step, "transformation_to_next_step", None)
-            nxt = step.next.raw_step if step.next else "<end>"
-            tag = self._mistake_short_tag(step, T)
-            if self.task_kind == "solve_system_of_equations":
-                op = self._invalid_soe_operation_string(step, T)
-                if not op:
-                    disp = self.diagnostic_transition_display_for_step(step)
-                    edge = f"{step.raw_step} -> {nxt}"
-                    if disp and disp.strip() != edge.strip():
-                        op = disp
-            else:
-                op = self._invalid_operation_string(T)
-            line = (
-                f"mistake Prob{p} Step{step.num}: {step.raw_step} -> {nxt} ; {tag}"
-            )
-            if op:
-                line = f"{line}\n{op}"
-            fragments.append(line)
-        return fragments
+        return mn_teacher_mistake_commentary_fragments(**self._mistake_narrative_kwargs())
 
     def excel_commentary_fragments(self):
         """
-        Lines for Excel commentary: processed mistakes (tags from
-        ``_mistake_short_tag``, e.g. equation mistake); for **system** problems with
-        no processed mistakes, also append inferred combine edges as
-        ``P{n}: <eq> ; <eq> -> <derived> ; SOE mistake`` (SOE-specific display only),
-        plus a second line when the edge matches ``derived_events`` (elimination check).
+        Same text as `teacher_mistake_commentary_fragments` (Excel column uses this entry point).
         """
-        base = self.teacher_mistake_commentary_fragments()
-        if base:
-            return base
-        if self.problem_form == "system":
-            inferred = self.diagnostic_inferred_system_mistake_edges()
-            if inferred:
-                p = self.problem_num if self.problem_num is not None else "?"
-                out = []
-                for edge in inferred:
-                    line = f"P{p}: {edge} ; SOE mistake"
-                    extra = self.soe_diagnostics.inferred_soe_commentary_supplement(edge)
-                    if extra:
-                        line = f"{line}\n{extra}"
-                    out.append(line)
-                return out
-        return []
+        return mn_excel_commentary_fragments(**self._mistake_narrative_kwargs())
 
     def diagnostic_transition_key_for_step(self, step):
         """Canonical key used for expectation matching in diagnostics."""
