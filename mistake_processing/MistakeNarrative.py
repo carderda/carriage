@@ -2,12 +2,8 @@
 """Teacher-facing mistake lines from invalid step transitions.
 
 Primary lines use :func:`mistake_teacher_primary_tag` (machine ``task_kind`` →
-teacher-readable phrase). Optional second lines use :func:`invalid_operation_string`
-or SOE-specific detail.
-
-For the stdlib ``typing`` module: see
-https://docs.python.org/3/library/typing.html — in a REPL, ``help(typing.Sequence)``
-or ``help(typing.Callable)`` (no ``man`` page; ``man`` is for shell commands).
+teacher-readable phrase).
+Optional second lines use :func:`invalid_operation_string` or SOE-specific detail.
 
 ``inferred_soe_commentary_supplement`` and ``inferred_system_mistake_edges`` are
 **not** defined here: :class:`assignment_taxonomy.Problem.Problem` injects
@@ -19,7 +15,6 @@ from __future__ import annotations
 
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
-# Machine task_kind → teacher-facing first-line tag (expression tasks stay specific).
 _TASK_KIND_TEACHER_READABLE = {
     "solve_system_of_equations": "SOE mistake",
     "solve_for_variable": "equation mistake",
@@ -51,20 +46,8 @@ def mistake_teacher_primary_tag(
         return "expression mistake"
     if pf == "equation":
         return "equation mistake"
-    return "algebra mistake"
+    return "unclassified mistake"
 
-
-def mistake_family_suffix(
-    problem_form: Optional[str], task_kind: Optional[str]
-) -> str:
-    """Backward-compatible alias for :func:`mistake_teacher_primary_tag`."""
-    return mistake_teacher_primary_tag(problem_form, task_kind)
-
-
-def mistake_short_tag(task_kind: Optional[str], mistake_step: Any, T: Any) -> str:
-    """Backward-compat; ``mistake_step`` and ``T`` are ignored."""
-    _ = (mistake_step, T)
-    return mistake_teacher_primary_tag(None, task_kind)
 
 
 def invalid_operation_string(T: Any) -> Optional[str]:
@@ -140,12 +123,10 @@ def teacher_mistake_commentary_fragments(
     inferred_soe_commentary_supplement: Optional[Callable[[str], Optional[str]]] = None,
 ) -> List[str]:
     """
-    All teacher-facing mistake lines for a problem: processed step mistakes, and
-    when there are none on a system problem, inferred SOE combine edges (same strings
-    Excel uses).
+    Teacher-facing commentary.
     """
     fragments: List[str] = []
-    p = problem_num if problem_num is not None else "?"
+    p = problem_num
     tag = mistake_teacher_primary_tag(problem_form, task_kind)
 
     for step in processed_mistakes:
@@ -166,7 +147,7 @@ def teacher_mistake_commentary_fragments(
         else:
             op = invalid_operation_string(T)
         line = (
-            f"mistake Prob{p} Step{step.num}: {step.raw_step} -> {nxt} ; {tag}"
+            f"mistake Prob{p} \nStep{step.num}: {step.raw_step} -> {nxt} ; {tag}"
         )
         if op:
             line = f"{line}\n{op}"
