@@ -1,5 +1,5 @@
 ---
-description: Work in small chunks with explicit user approval between steps; avoid big-bang edits.
+description: Chunk approval workflow, optional whole-file approval, and main-branch git alignment with GitLab.
 alwaysApply: true
 ---
 
@@ -12,6 +12,12 @@ alwaysApply: true
 3. **Stop and report** — Short summary: what changed, which paths, how to verify (command or manual check). **Do not start the next chunk** in the same turn unless the user clearly asked for multiple chunks or “keep going.”
 4. **Wait for explicit go-ahead** — User signals with e.g. “next”, “continue”, “approved”, “do the next chunk”, or a specific follow-up. If unclear, ask one tight question instead of guessing.
 
+## Approval modes (user choice)
+
+- **Default:** pause after each **chunk** for approval before continuing.
+- **Optional:** if they say e.g. **“approve this file”** / **“whole file”** for a given path, you may complete the remaining edits for **that file** in one pass, then stop again—unless they also say to keep going.
+- **Do not** force a file-by-file approval workflow when they only asked for chunk-by-chunk; offer file-level approval as an **option**, not a requirement.
+
 ## When the user is blocked on IDE basics
 
 - Prefer **facts that do not depend on shortcuts**: menu paths (`View → Terminal`), Command Palette command names (`Terminal: Create New Terminal`), and **CLI from any shell** (`cd` to repo, `git status`, `git push`) over “try Cmd+J.”
@@ -21,6 +27,11 @@ alwaysApply: true
 
 - If they mention **unsaved** work: remind them **File → Save** (`Cmd+S`) before terminal/git operations that read the working tree; offer **Save All** if multiple dirty editors.
 - **Never commit or push unless they explicitly asked** in that message (per their preferences).
+
+## Branching and GitLab
+
+- For this repo, **treat `main` as the default working branch** unless they name another branch. Use `main` for status/diff/commit/push so **GitLab’s default project view** stays aligned with what you’re doing.
+- If work started on a feature branch, **say so** and offer to merge/rebase onto `main` when they want it on GitLab’s default branch—don’t assume they prefer long-lived side branches without context.
 
 ## If they ask for “everything” at once
 
