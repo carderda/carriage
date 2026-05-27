@@ -264,6 +264,11 @@ class SystemOfEquations:
                     }
                     break
 
+        invalid_derived_edge_labels = cls._infer_bad_derived_edges(
+            step_by_num, derived_events_by_step_num
+        )
+        inferred_assignment_edge_labels = cls._infer_assignment_mismatch_edges(step_by_num)
+
         return {
             "track_by_step_num": track_by_step_num,
             "track_prev_step_num_by_step_num": track_prev,
@@ -272,9 +277,244 @@ class SystemOfEquations:
             "first_step_num_by_track": first_step_num_by_track,
             "derived_events_by_step_num": derived_events_by_step_num,
             "forward_lookup_attribution_by_edge": forward_lookup_by_edge,
+            "invalid_derived_edge_labels": invalid_derived_edge_labels,
+            "inferred_assignment_edge_labels": inferred_assignment_edge_labels,
             "track_assignment_by_step_num": track_assignment_by_step_num,
             "fallback_warning_step_nums": sorted(set(fallback_warning_step_nums)),
         }
+
+    @staticmethod
+    def _single_variable_assignment(equation):
+        try:
+            if len(getattr(equation, "vars", set())) != 1:
+                return None
+            var = next(iter(equation.vars))
+            if simplify(equation.lhs - var) == 0:
+                if getattr(equation.rhs, "free_symbols", set()):
+                    return None
+                return str(var), equation.rhs
+            if simplify(equation.rhs - var) == 0:
+                if getattr(equation.lhs, "free_symbols", set()):
+                    return None
+                return str(var), equation.lhs
+        except Exception:
+            return None
+        return None
+
+    @staticmethod
+    def system_single_variable_assignment(equation):
+        """Public helper used by higher layers for substitution-oriented checks."""
+        return SystemOfEquations._single_variable_assignment(equation)
+
+    @classmethod
+    def _infer_assignment_mismatch_edges(cls, step_by_num):
+        inferred = []
+        assignment_by_var = {}
+        assignment_step_by_var = {}
+        seen_labels = set()
+        sorted_steps = [step_by_num[n] for n in sorted(step_by_num.keys())]
+
+        for step in sorted_steps:
+            eq = step.get("equation")
+            if eq is None:
+                continue
+
+            solved_assignment = cls._single_variable_assignment(eq)
+            if solved_assignment is None:
+                continue
+
+            cur_num = step.get("step_num")
+            var_name, value_expr = solved_assignment
+            assignment_by_var[var_name] = value_expr
+            assignment_step_by_var[var_name] = step
+
+            has_symbolic_relation_for_var = False
+            for prior in sorted_steps:
+                prior_num = prior.get("step_num")
+                if (
+                    prior_num is None
+                    or cur_num is None
+                    or prior_num >= cur_num
+                    or prior.get("equation") is None
+                ):
+                    continue
+                prior_assign = cls._single_variable_assignment(prior["equation"])
+                if prior_assign is None:
+                    continue
+                prior_var_name, prior_value_expr = prior_assign
+                if (
+                    prior_var_name == var_name
+                    and getattr(prior_value_expr, "free_symbols", set())
+                ):
+                    has_symbolic_relation_for_var = True
+                    break
+            if has_symbolic_relation_for_var:
+                continue
+
+            for prior in sorted_steps:
+                prior_num = prior.get("step_num")
+                prior_eq = prior.get("equation")
+                if (
+                    prior_num is None
+                    or cur_num is None
+                    or prior_num >= cur_num
+                    or prior_eq is None
+                ):
+                    continue
+
+                prior_vars = sorted(str(v) for v in getattr(prior_eq, "vars", set()))
+                if var_name not in prior_vars:
+                    continue
+                if not all(v in assignment_by_var for v in prior_vars):
+                    continue
+
+                subs_map = {}
+                for symbol in prior_eq.vars:
+                    key = str(symbol)
+                    if key in assignment_by_var:
+                        subs_map[symbol] = assignment_by_var[key]
+                try:
+                    residual = simplify(
+                        prior_eq.lhs.subs(subs_map) - prior_eq.rhs.subs(subs_map)
+                    )
+                except Exception:
+                    continue
+                if residual == 0:
+                    continue
+
+                other_assignment_step = None
+                for v in prior_vars:
+                    if v != var_name and v in assignment_step_by_var:
+                        other_assignment_step = assignment_step_by_var[v]
+                        break
+                if other_assignment_step is None:
+                    continue
+
+                label = (
+                    f"{prior['raw_step']} ; {other_assignment_step['raw_step']} -> "
+                    f"{step['raw_step']}"
+                )
+                if label not in seen_labels:
+                    inferred.append(label)
+                    seen_labels.add(label)
+                break
+        return inferred
+
+    @classmethod
+    def _infer_bad_derived_edges(cls, step_by_num, derived_events_by_step_num):
+        inferred = []
+        if not derived_events_by_step_num:
+            return inferred
+
+        for _, event in sorted(derived_events_by_step_num.items()):
+            source_nums = event.get("source_step_nums", [])
+            if len(source_nums) != 2:
+                continue
+
+            source_steps = [step_by_num.get(n) for n in source_nums]
+            if any(s is None or s.get("equation") is None for s in source_steps):
+                continue
+
+            derived_step = step_by_num.get(event.get("derived_step_num"))
+            if derived_step is None or derived_step.get("equation") is None:
+                continue
+
+            src_eq_a = source_steps[0]["equation"]
+            src_eq_b = source_steps[1]["equation"]
+            derived_eq = derived_step["equation"]
+            if (
+                len(getattr(src_eq_a, "vars", set()) or set()) < 2
+                or len(getattr(src_eq_b, "vars", set()) or set()) < 2
+            ):
+                # substitution / elimination steps use a single-variable line; combining
+                # those with two-variable rows is not a same-step elimination combine.
+                continue
+
+            try:
+                all_vars = sorted(set(src_eq_a.vars).union(src_eq_b.vars), key=lambda v: str(v))
+            except Exception:
+                continue
+            if len(all_vars) < 2:
+                continue
+
+            try:
+                expr_a = simplify(src_eq_a.lhs - src_eq_a.rhs)
+                expr_b = simplify(src_eq_b.lhs - src_eq_b.rhs)
+            except Exception:
+                continue
+
+            if not cls._pair_can_be_elimination_step(expr_a, expr_b, all_vars):
+                continue
+
+            try:
+                derived_expr = simplify(derived_eq.lhs - derived_eq.rhs)
+                combo_exprs = [
+                    simplify(expr_a + expr_b),
+                    simplify(expr_a - expr_b),
+                    simplify(-expr_a + expr_b),
+                    simplify(-expr_a - expr_b),
+                ]
+                equivalent = False
+                for cand in combo_exprs:
+                    if cand == 0:
+                        continue
+                    if cls._equiv_up_to_scalar_multiple(derived_expr, cand):
+                        equivalent = True
+                        break
+            except Exception:
+                equivalent = True
+
+            if not equivalent:
+                label = event.get("label")
+                if label:
+                    inferred.append(label)
+        return inferred
+
+    @staticmethod
+    def _coeff_linearity_ok(expr, var):
+        try:
+            p = expr.as_poly(var)
+            return p is not None and p.degree() <= 1
+        except Exception:
+            return False
+
+    @classmethod
+    def _pair_can_be_elimination_step(cls, eq_a, eq_b, vars_):
+        """
+        True if a single addition/subtraction of equations cancels (at least) one variable.
+        Covers:
+        - opposing coefficients → eq_a + eq_b cancels that variable
+        - equal coefficients → eq_a - eq_b cancels that variable
+        """
+        for v in vars_:
+            if not (cls._coeff_linearity_ok(eq_a, v) and cls._coeff_linearity_ok(eq_b, v)):
+                continue
+            try:
+                coeff_a = simplify(eq_a.coeff(v))
+                coeff_b = simplify(eq_b.coeff(v))
+                if coeff_a == 0 or coeff_b == 0:
+                    continue
+                if simplify(coeff_a + coeff_b) == 0:
+                    return True
+                if simplify(coeff_a - coeff_b) == 0:
+                    return True
+            except Exception:
+                continue
+        return False
+
+    @staticmethod
+    def _equiv_up_to_scalar_multiple(e1, e2):
+        try:
+            if simplify(e1 - e2) == 0:
+                return True
+            if simplify(e1 + e2) == 0:
+                return True
+            if simplify(e2) == 0:
+                return simplify(e1) == 0
+            q = simplify(e1 / e2)
+            return not q.free_symbols
+        except Exception:
+            return False
 
     @classmethod
     def _best_track_from_transformations(cls, equation, track_tails):

@@ -1,12 +1,12 @@
-import re
-from sympy import simplify
+from math_engine.SystemOfEquations import SystemOfEquations
 
 
 class ProblemSOEDiagnostics:
     """
     SOE-only diagnostics adapter for Problem.
 
-    Keeps display attribution and inferred SOE-edge logic out of Problem core.
+    Consumes strategy/inference signals prepared by SystemOfEquations and formats
+    teacher-facing diagnostics.
     """
 
     def __init__(self, problem):
@@ -20,7 +20,6 @@ class ProblemSOEDiagnostics:
         if attribution["mode"] == "forward_lookup":
             if self.is_symbolic_solve_rewrite_edge(step, nxt):
                 return f"{step.raw_step} -> {nxt.raw_step}"
-            # causal mistaken edge display (step → nxt)
             return f"{step.raw_step} -> {nxt.raw_step}"
 
         if attribution["mode"] == "new_track_start":
@@ -136,93 +135,7 @@ class ProblemSOEDiagnostics:
         derived_edge_inference = self.infer_bad_derived_system_edges()
         if derived_edge_inference:
             return derived_edge_inference
-
-        inferred = []
-        assignment_by_var = {}
-        assignment_step_by_var = {}
-        seen_labels = set()
-
-        for step in self.problem.steps:
-            eq = getattr(step, "equation", None)
-            if eq is None:
-                continue
-
-            solved_assignment = self.system_single_variable_assignment(eq)
-            if solved_assignment is None:
-                continue
-
-            var_name, value_expr = solved_assignment
-            assignment_by_var[var_name] = value_expr
-            assignment_step_by_var[var_name] = step
-
-            has_symbolic_relation_for_var = False
-            for prior in self.problem.steps:
-                prior_num = getattr(prior, "num", None)
-                cur_num = getattr(step, "num", None)
-                if prior_num is None or cur_num is None or prior_num >= cur_num:
-                    continue
-                prior_eq = getattr(prior, "equation", None)
-                if prior_eq is None:
-                    continue
-                prior_assign = self.system_single_variable_assignment(prior_eq)
-                if prior_assign is None:
-                    continue
-                prior_var_name, prior_value_expr = prior_assign
-                if (
-                    prior_var_name == var_name
-                    and getattr(prior_value_expr, "free_symbols", set())
-                ):
-                    has_symbolic_relation_for_var = True
-                    break
-            if has_symbolic_relation_for_var:
-                continue
-
-            for prior in self.problem.steps:
-                prior_num = getattr(prior, "num", None)
-                cur_num = getattr(step, "num", None)
-                if prior_num is None or cur_num is None or prior_num >= cur_num:
-                    continue
-                prior_eq = getattr(prior, "equation", None)
-                if prior_eq is None:
-                    continue
-
-                prior_vars = sorted(str(v) for v in getattr(prior_eq, "vars", set()))
-                if var_name not in prior_vars:
-                    continue
-                if not all(v in assignment_by_var for v in prior_vars):
-                    continue
-
-                subs_map = {}
-                for symbol in prior_eq.vars:
-                    key = str(symbol)
-                    if key in assignment_by_var:
-                        subs_map[symbol] = assignment_by_var[key]
-                try:
-                    residual = simplify(
-                        prior_eq.lhs.subs(subs_map) - prior_eq.rhs.subs(subs_map)
-                    )
-                except Exception:
-                    continue
-                if residual == 0:
-                    continue
-
-                other_assignment_step = None
-                for v in prior_vars:
-                    if v != var_name and v in assignment_step_by_var:
-                        other_assignment_step = assignment_step_by_var[v]
-                        break
-                if other_assignment_step is None:
-                    continue
-
-                label = (
-                    f"{prior.raw_step} ; {other_assignment_step.raw_step} -> {step.raw_step}"
-                )
-                if label not in seen_labels:
-                    inferred.append(label)
-                    seen_labels.add(label)
-                break
-
-        return inferred
+        return list(self.problem.system_trace.get("inferred_assignment_edge_labels", []))
 
     def inferred_soe_commentary_supplement(self, edge_label: str):
         """
@@ -273,151 +186,13 @@ class ProblemSOEDiagnostics:
             if str(v) == str(var_sym):
                 target_var = v
                 break
-        if target_var is None:
-            return False
-        return True
+        return target_var is not None
 
     def infer_bad_derived_system_edges(self):
-        inferred = []
-        derived_events = self.problem.system_trace.get("derived_events_by_step_num", {})
-        if not derived_events:
-            return inferred
-
-        step_by_num = {
-            getattr(s, "num", None): s
-            for s in self.problem.steps
-            if getattr(s, "num", None) is not None
-        }
-
-        for _, event in sorted(derived_events.items()):
-            source_nums = event.get("source_step_nums", [])
-            if len(source_nums) != 2:
-                continue
-
-            source_steps = [step_by_num.get(n) for n in source_nums]
-            if any(s is None or getattr(s, "equation", None) is None for s in source_steps):
-                continue
-
-            derived_step = step_by_num.get(event.get("derived_step_num"))
-            if derived_step is None or getattr(derived_step, "equation", None) is None:
-                continue
-
-            src_eq_a = source_steps[0].equation
-            src_eq_b = source_steps[1].equation
-            derived_eq = derived_step.equation
-            if (
-                len(getattr(src_eq_a, "vars", set()) or set()) < 2
-                or len(getattr(src_eq_b, "vars", set()) or set()) < 2
-            ):
-                # substitution / elimination steps use a single-variable line; combining
-                # those with two-variable rows is not a same-step elimination combine.
-                continue
-
-            try:
-                all_vars = sorted(set(src_eq_a.vars).union(src_eq_b.vars), key=lambda v: str(v))
-            except Exception:
-                continue
-            if len(all_vars) < 2:
-                continue
-
-            try:
-                expr_a = simplify(src_eq_a.lhs - src_eq_a.rhs)
-                expr_b = simplify(src_eq_b.lhs - src_eq_b.rhs)
-            except Exception:
-                continue
-
-            def _coeff_linearity_ok(expr, v):
-                try:
-                    p = expr.as_poly(v)
-                    return p is not None and p.degree() <= 1
-                except Exception:
-                    return False
-
-            def _pair_can_be_elimination_step(ea, eb, vars_):
-                """
-                True if multiplying neither side by constants the student can't see,
-                a single add/sub combine of residuals cancels at least one variable.
-                Covers:
-                - opposing coefficients → ea + eb cancels that variable
-                - equal coefficients → ea - eb cancels that variable
-                """
-                for v in vars_:
-                    if not (_coeff_linearity_ok(ea, v) and _coeff_linearity_ok(eb, v)):
-                        continue
-                    try:
-                        ca = simplify(ea.coeff(v))
-                        cb = simplify(eb.coeff(v))
-                        if ca == 0 or cb == 0:
-                            continue
-                        if simplify(ca + cb) == 0:
-                            return True
-                        if simplify(ca - cb) == 0:
-                            return True
-                    except Exception:
-                        continue
-                return False
-
-            def _equiv_up_to_scalar_multiple(e1, e2):
-                try:
-                    if simplify(e1 - e2) == 0:
-                        return True
-                    if simplify(e1 + e2) == 0:
-                        return True
-                    if simplify(e2) == 0:
-                        return simplify(e1) == 0
-                    q = simplify(e1 / e2)
-                    return not q.free_symbols
-                except Exception:
-                    return False
-
-            elimination_plausible = _pair_can_be_elimination_step(expr_a, expr_b, all_vars)
-            if not elimination_plausible:
-                continue
-
-            derived_expr = None
-            try:
-                derived_expr = simplify(derived_eq.lhs - derived_eq.rhs)
-                combo_exprs = [
-                    simplify(expr_a + expr_b),
-                    simplify(expr_a - expr_b),
-                    simplify(-expr_a + expr_b),
-                    simplify(-expr_a - expr_b),
-                ]
-                equivalent = False
-                expected_expr = None
-                for cand in combo_exprs:
-                    if cand == 0:
-                        continue
-                    if _equiv_up_to_scalar_multiple(derived_expr, cand):
-                        equivalent = True
-                        expected_expr = cand
-                        break
-            except Exception:
-                equivalent = True
-                expected_expr = None
-
-            if not equivalent:
-                label = event.get("label")
-                if label:
-                    inferred.append(label)
-        return inferred
+        return list(self.problem.system_trace.get("invalid_derived_edge_labels", []))
 
     def system_single_variable_assignment(self, equation):
-        try:
-            if len(getattr(equation, "vars", set())) != 1:
-                return None
-            var = next(iter(equation.vars))
-            if simplify(equation.lhs - var) == 0:
-                if getattr(equation.rhs, "free_symbols", set()):
-                    return None
-                return str(var), equation.rhs
-            if simplify(equation.rhs - var) == 0:
-                if getattr(equation.lhs, "free_symbols", set()):
-                    return None
-                return str(var), equation.lhs
-        except Exception:
-            return None
-        return None
+        return SystemOfEquations.system_single_variable_assignment(equation)
 
     def system_source_steps_for_derived_track_start(self, derived_step):
         derived_num = getattr(derived_step, "num", None)
