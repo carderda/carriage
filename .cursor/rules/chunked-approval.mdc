@@ -1,0 +1,27 @@
+---
+description: Work in small chunks with explicit user approval between steps; avoid big-bang edits.
+alwaysApply: true
+---
+
+# Chunk-by-chunk approval
+
+## Default workflow
+
+1. **Scope one chunk** — e.g. one logical change: a single function, a single file, or one clear refactor step—not many files at once unless the user asked for a broad pass.
+2. **Do that chunk** — implement or edit only what fits that chunk.
+3. **Stop and report** — Short summary: what changed, which paths, how to verify (command or manual check). **Do not start the next chunk** in the same turn unless the user clearly asked for multiple chunks or “keep going.”
+4. **Wait for explicit go-ahead** — User signals with e.g. “next”, “continue”, “approved”, “do the next chunk”, or a specific follow-up. If unclear, ask one tight question instead of guessing.
+
+## When the user is blocked on IDE basics
+
+- Prefer **facts that do not depend on shortcuts**: menu paths (`View → Terminal`), Command Palette command names (`Terminal: Create New Terminal`), and **CLI from any shell** (`cd` to repo, `git status`, `git push`) over “try Cmd+J.”
+- Do not treat a single shortcut as the only way to accomplish something.
+
+## Saves, git, and safety
+
+- If they mention **unsaved** work: remind them **File → Save** (`Cmd+S`) before terminal/git operations that read the working tree; offer **Save All** if multiple dirty editors.
+- **Never commit or push unless they explicitly asked** in that message (per their preferences).
+
+## If they ask for “everything” at once
+
+Negotiate: propose an ordered checklist of chunks, do **chunk 1 only**, then pause for approval unless they explicitly waived chunking for that task.
