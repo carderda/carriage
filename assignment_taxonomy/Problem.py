@@ -124,18 +124,17 @@ import transformation_assessment.TransformationAnalyzer as TransformationAnalyze
 
 import transformation_assessment.Transformation as Transformation
 
+import mistake_processing.MistakeNarrative as mn
 from mistake_processing.ProcessedMistakes import ProcessedMistakes
-from mistake_processing.MistakeNarrative import (
-    excel_commentary_fragments as mn_excel_commentary_fragments,
-    teacher_mistake_commentary_fragments as mn_teacher_mistake_commentary_fragments,
-)
 
 from assignment_taxonomy.Operation import Operation
 from assignment_taxonomy.Step import Step
-from assignment_taxonomy.problem_soe_diagnostics import ProblemSOEDiagnostics
+from assignment_taxonomy.system_of_equations import (
+    ProblemSOEDiagnostics,
+    ProblemSOEOrchestrator,
+)
 from caching.TransitionCacheService import TransitionCacheService
 from tasks.MathTask import build_math_task, normalize_task_kind
-from math_engine.SystemOfEquations import SystemOfEquations
 
 import re
 from sympy import simplify
@@ -194,6 +193,7 @@ class Problem:
         self.system_tracks = {}
         self.system_step_timeline = []
         self.system_trace = {}
+        self.soe_orchestrator = ProblemSOEOrchestrator(self)
         self.soe_diagnostics = ProblemSOEDiagnostics(self)
 
         i = 0
@@ -203,10 +203,7 @@ class Problem:
             step.transformation_to_next_step = None
 
         if self.task_kind == "solve_system_of_equations":
-            self.system_trace = self._build_system_trace()
-            self.system_tracks = self._build_system_tracks()
-            self._attach_track_transformations()
-            self.system_step_timeline = self._build_system_step_timeline()
+            self.soe_orchestrator.setup_system_state()
         else:
             self._attach_linear_transformations()
 
@@ -417,103 +414,6 @@ class Problem:
         T.transition_result = payload.get("transition_result")
         return T
 
-    def _build_system_trace(self):
-        records = []
-        for step in self.steps:
-            records.append(
-                {
-                    "step_num": getattr(step, "num", None),
-                    "raw_step": step.raw_step,
-                    "equation": getattr(step, "equation", None),
-                }
-            )
-        return SystemOfEquations.build_work_trace(
-            records, new_track_min_score=self.SYSTEM_NEW_TRACK_MIN_SCORE
-        )
-
-    def _build_system_tracks(self):
-        tracks = {}
-        step_by_num = {
-            getattr(step, "num", None): step for step in self.steps if getattr(step, "num", None) is not None
-        }
-        for track_id, step_nums in self.system_trace.get("tracks_by_track_id", {}).items():
-            tracks[track_id] = [
-                step_by_num[n] for n in step_nums if n in step_by_num
-            ]
-        return tracks
-
-    def _attach_track_transformations(self):
-        step_by_num = {
-            getattr(step, "num", None): step for step in self.steps if getattr(step, "num", None) is not None
-        }
-
-        for step in self.steps:
-            step.transformation_to_next_step = None
-
-        for track_id, track_steps in self.system_tracks.items():
-            for step_a in track_steps:
-                step_num = getattr(step_a, "num", None)
-                if step_num is None:
-                    continue
-                nxt_num = self._track_next_step_num(step_num)
-                if nxt_num is None:
-                    continue
-                step_b = step_by_num.get(nxt_num)
-                if step_b is None or not step_a.equation or not step_b.equation:
-                    continue
-                analyzer = TransformationAnalyzer.EquationTransformationAnalyzer(step_a, step_b)
-                step_a.update_transformation_to_next_step(analyzer.transformation)
-
-    def _build_system_step_timeline(self):
-        """
-        Chronological view of system-solving work.
-
-        Why this exists:
-        - system_tracks group equivalent equation threads (eq1, eq2, derived eq3, ...)
-        - but teachers still need "what happened at step 1, step 2, ...".
-        - this keeps both: global chronology + per-track transitions.
-        """
-        timeline = []
-        for step in self.steps:
-            step_num = getattr(step, "num", None)
-            assignment_meta = self.system_trace.get(
-                "track_assignment_by_step_num", {}
-            ).get(step_num, {})
-            event = {
-                "step_num": step_num,
-                "raw_step": step.raw_step,
-                "track_id": self._track_id_for_step_num(step_num),
-                "track_prev_step_num": self._track_prev_step_num(step_num),
-                "track_next_step_num": self._track_next_step_num(step_num),
-                "track_assignment_mode": assignment_meta.get("mode"),
-                "track_assignment_source_track_id": assignment_meta.get("source_track_id"),
-                "track_assignment_source_step_num": assignment_meta.get("source_step_num"),
-                "track_assignment_fallback_warning": assignment_meta.get(
-                    "fallback_warning", False
-                ),
-                "track_assignment_warning_message": assignment_meta.get("warning_message"),
-                "track_assignment_transition": assignment_meta.get("transition"),
-                "track_assignment_confidence_score": assignment_meta.get("confidence_score"),
-                "track_assignment_confidence_level": assignment_meta.get("confidence_level"),
-                "track_assignment_confidence_reasons": assignment_meta.get(
-                    "confidence_reasons", []
-                ),
-                "transition_to_next_in_track": None,
-            }
-
-            T = getattr(step, "transformation_to_next_step", None)
-            if T:
-                tr = getattr(T, "transition_result", None)
-                event["transition_to_next_in_track"] = {
-                    "validity": T.validity,
-                    "logical": T.logical,
-                    "operation_type": getattr(getattr(T, "operation", None), "type", None),
-                    "mistake_type": T.mistake_type,
-                    "equation_transition_result": tr.to_dict() if tr else None,
-                }
-            timeline.append(event)
-        return timeline
-
     # if multiple transformations happen in one step... ?
     def classify_transformation(self, step_a, step_b):
         """
@@ -564,13 +464,13 @@ class Problem:
         Teacher-facing lines: step mistakes and, for system problems with no step mistakes,
         inferred SOE edges (see :mod:`mistake_processing.MistakeNarrative`).
         """
-        return mn_teacher_mistake_commentary_fragments(**self._mistake_narrative_kwargs())
+        return mn.teacher_mistake_commentary_fragments(**self._mistake_narrative_kwargs())
 
     def excel_commentary_fragments(self):
         """
         Same text as `teacher_mistake_commentary_fragments` (Excel column uses this entry point).
         """
-        return mn_excel_commentary_fragments(**self._mistake_narrative_kwargs())
+        return mn.excel_commentary_fragments(**self._mistake_narrative_kwargs())
 
     def diagnostic_transition_key_for_step(self, step):
         """Canonical key used for expectation matching in diagnostics."""
@@ -642,23 +542,13 @@ class Problem:
         return self._track_id_for_step_num(step_num)
 
     def _track_id_for_step_num(self, step_num):
-        if step_num is None:
-            return None
-        return self.system_trace.get("track_by_step_num", {}).get(step_num)
+        return self.soe_orchestrator.track_id_for_step_num(step_num)
 
     def _track_prev_step_num(self, step_num):
-        if step_num is None:
-            return None
-        return self.system_trace.get(
-            "track_prev_step_num_by_step_num", {}
-        ).get(step_num)
+        return self.soe_orchestrator.track_prev_step_num(step_num)
 
     def _track_next_step_num(self, step_num):
-        if step_num is None:
-            return None
-        return self.system_trace.get(
-            "track_next_step_num_by_step_num", {}
-        ).get(step_num)
+        return self.soe_orchestrator.track_next_step_num(step_num)
 
     def diagnostic_inferred_system_mistake_edges(self):
         return self.soe_diagnostics.diagnostic_inferred_system_mistake_edges()
