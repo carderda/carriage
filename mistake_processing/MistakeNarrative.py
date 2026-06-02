@@ -7,7 +7,8 @@ Optional second lines use :func:`invalid_operation_string` or SOE-specific detai
 
 ``inferred_soe_commentary_supplement`` and ``inferred_system_mistake_edges`` are
 **not** defined here: :class:`assignment_taxonomy.Problem.Problem` injects
-callables implemented on ``Problem`` / :class:`assignment_taxonomy.system_of_equations.problem_soe_diagnostics.ProblemSOEDiagnostics`
+callables implemented on ``Problem`` / :class:`assignment_taxonomy.system_of_equations.problem_soe_pipeline.ProblemSOEPipeline`
+(diagnostics live on ``Problem.soe.diagnostics``)
 so this module never imports ``Problem`` (avoids cycles).
 """
 

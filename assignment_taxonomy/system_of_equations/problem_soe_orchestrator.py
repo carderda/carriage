@@ -1,6 +1,10 @@
 from transformation_assessment import TransformationAnalyzer
 from math_engine.SystemOfEquations import SystemOfEquations
 
+from assignment_taxonomy.system_of_equations.problem_soe_constants import (
+    SYSTEM_NEW_TRACK_MIN_SCORE,
+)
+
 
 class ProblemSOEOrchestrator:
     """
@@ -33,7 +37,7 @@ class ProblemSOEOrchestrator:
                 }
             )
         return SystemOfEquations.build_work_trace(
-            records, new_track_min_score=self.problem.SYSTEM_NEW_TRACK_MIN_SCORE
+            records, new_track_min_score=SYSTEM_NEW_TRACK_MIN_SCORE
         )
 
     def build_system_tracks(self):

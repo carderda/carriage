@@ -11,7 +11,7 @@ class ProblemSOEDiagnostics:
 
     def _track_id_for_step(self, step):
         step_num = getattr(step, "num", None)
-        return self.problem.soe_orchestrator.track_id_for_step_num(step_num)
+        return self.problem.soe.orchestrator.track_id_for_step_num(step_num)
 
     def system_context_transition_label(self, step, nxt):
         attribution = self.system_derived_attribution_for_transition(step, nxt)

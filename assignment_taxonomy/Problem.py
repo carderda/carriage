@@ -129,11 +129,7 @@ from mistake_processing.ProcessedMistakes import ProcessedMistakes
 
 from assignment_taxonomy.Operation import Operation
 from assignment_taxonomy.Step import Step
-from assignment_taxonomy.system_of_equations import (
-    ProblemSOEDiagnostics,
-    ProblemSOEOrchestrator,
-    problem_soe_step_filter,
-)
+from assignment_taxonomy.system_of_equations import ProblemSOEPipeline
 from caching.TransitionCacheService import TransitionCacheService
 from tasks.MathTask import build_math_task, normalize_task_kind
 
@@ -147,7 +143,6 @@ logger = logging.getLogger(__name__)
 #                                                                     CLASS PROBLEM
 class Problem:
     TASK_KIND_BY_NUMBER = {}
-    SYSTEM_NEW_TRACK_MIN_SCORE = 3
 # problem_work is a list of trimmed latex strings. ["l1", "l2", "l3"]
 # instance of the class a DLL of steps
 
@@ -181,13 +176,12 @@ class Problem:
         self.math_task = build_math_task(resolved)
         self.task_kind = self.math_task.task_kind
         self.problem_form = self.math_task.expected_form()
+        self.soe = ProblemSOEPipeline(self)
         self.build_steps()
         self.link_steps()
         self.system_tracks = {}
         self.system_step_timeline = []
         self.system_trace = {}
-        self.soe_orchestrator = ProblemSOEOrchestrator(self)
-        self.soe_diagnostics = ProblemSOEDiagnostics(self)
 
         i = 0
         for step in self.steps:
@@ -196,7 +190,7 @@ class Problem:
             step.transformation_to_next_step = None
 
         if self.task_kind == "solve_system_of_equations":
-            self.soe_orchestrator.setup_system_state()
+            self.soe.setup()
         else:
             self._attach_linear_transformations()
 
@@ -284,8 +278,8 @@ class Problem:
                 if not step.math_object:
                     logger.debug("discarding non-math step line: %s", step_text)
                     continue
-                if problem_soe_step_filter.should_ignore_duplicate_system_rewrite(
-                    self.task_kind, step, seen_system_equation_signatures
+                if self.soe.should_ignore_duplicate_system_rewrite(
+                    step, seen_system_equation_signatures
                 ):
                     self.ignored_system_rewrite_steps.append(step.raw_step)
                     logger.debug(
@@ -293,9 +287,7 @@ class Problem:
                     )
                     continue
                 self.steps.append(step)
-                problem_soe_step_filter.note_accepted_system_step(
-                    self.task_kind, step, seen_system_equation_signatures
-                )
+                self.soe.note_accepted_system_step(step, seen_system_equation_signatures)
 
     def link_steps(self):
         """
@@ -424,7 +416,7 @@ class Problem:
             system_trace=self.system_trace,
             diagnostic_transition_display=self.diagnostic_transition_display_for_step,
             inferred_system_mistake_edges=self.diagnostic_inferred_system_mistake_edges,
-            inferred_soe_commentary_supplement=self.soe_diagnostics.inferred_soe_commentary_supplement,
+            inferred_soe_commentary_supplement=self.soe.diagnostics.inferred_soe_commentary_supplement,
         )
 
     def teacher_mistake_commentary_fragments(self):
@@ -484,7 +476,7 @@ class Problem:
             return f"{step.raw_step} -> <NO NEXT STEP>"
 
         if self.problem_form == "system":
-            label = self.soe_diagnostics.system_context_transition_label(step, nxt)
+            label = self.soe.diagnostics.system_context_transition_label(step, nxt)
             if label:
                 return label
             return self.diagnostic_transition_key_for_step(step)
@@ -492,10 +484,10 @@ class Problem:
         return self.diagnostic_transition_key_for_step(step)
 
     def diagnostic_system_mistake_trace(self):
-        return self.soe_diagnostics.diagnostic_system_mistake_trace()
+        return self.soe.diagnostics.diagnostic_system_mistake_trace()
 
     def diagnostic_inferred_system_mistake_edges(self):
-        return self.soe_diagnostics.diagnostic_inferred_system_mistake_edges()
+        return self.soe.diagnostics.diagnostic_inferred_system_mistake_edges()
 
     def summary(self):
         """"
