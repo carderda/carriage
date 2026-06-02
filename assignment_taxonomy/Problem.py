@@ -132,12 +132,12 @@ from assignment_taxonomy.Step import Step
 from assignment_taxonomy.system_of_equations import (
     ProblemSOEDiagnostics,
     ProblemSOEOrchestrator,
+    problem_soe_step_filter,
 )
 from caching.TransitionCacheService import TransitionCacheService
 from tasks.MathTask import build_math_task, normalize_task_kind
 
 import re
-from sympy import simplify
 from tasks.MathLinePolicy import expand_compound_step_line
 import logging
 
@@ -291,8 +291,8 @@ class Problem:
                 if not step.math_object:
                     logger.debug("discarding non-math step line: %s", step_text)
                     continue
-                if self._is_ignorable_system_rewrite_step(
-                    step, seen_system_equation_signatures
+                if problem_soe_step_filter.should_ignore_duplicate_system_rewrite(
+                    self.task_kind, step, seen_system_equation_signatures
                 ):
                     self.ignored_system_rewrite_steps.append(step.raw_step)
                     logger.debug(
@@ -300,34 +300,9 @@ class Problem:
                     )
                     continue
                 self.steps.append(step)
-                if self.task_kind == "solve_system_of_equations" and step.equation is not None:
-                    seen_system_equation_signatures.add(
-                        self._system_equation_signature(step.equation)
-                    )
-
-    def _is_ignorable_system_rewrite_step(self, step, seen_signatures):
-        if self.task_kind != "solve_system_of_equations":
-            return False
-        eq = getattr(step, "equation", None)
-        if eq is None:
-            return False
-        return self._system_equation_signature(eq) in seen_signatures
-
-    @staticmethod
-    def _system_equation_signature(eq):
-        """
-        Exact equation rewrite signature (orientation-insensitive):
-        only suppresses truly repeated equations, not generally equivalent ones.
-        """
-        try:
-            lhs = str(simplify(eq.lhs))
-            rhs = str(simplify(eq.rhs))
-            direct = f"{lhs}=={rhs}"
-            flipped = f"{rhs}=={lhs}"
-            return min(direct, flipped)
-        except Exception:
-            raw = str(getattr(eq, "sympy_equation", eq))
-            return raw.replace(" ", "")
+                problem_soe_step_filter.note_accepted_system_step(
+                    self.task_kind, step, seen_system_equation_signatures
+                )
 
     def link_steps(self):
         """
