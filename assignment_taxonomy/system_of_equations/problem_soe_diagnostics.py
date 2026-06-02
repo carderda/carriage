@@ -1,6 +1,3 @@
-from math_engine.SystemOfEquations import SystemOfEquations
-
-
 class ProblemSOEDiagnostics:
     """
     SOE-only diagnostics adapter for Problem.
@@ -11,6 +8,10 @@ class ProblemSOEDiagnostics:
 
     def __init__(self, problem):
         self.problem = problem
+
+    def _track_id_for_step(self, step):
+        step_num = getattr(step, "num", None)
+        return self.problem.soe_orchestrator.track_id_for_step_num(step_num)
 
     def system_context_transition_label(self, step, nxt):
         attribution = self.system_derived_attribution_for_transition(step, nxt)
@@ -102,8 +103,8 @@ class ProblemSOEDiagnostics:
                     "step_num": getattr(step, "num", None),
                     "raw_edge": raw_edge,
                     "display_edge": display_edge,
-                    "step_track": self.problem._track_id_for_step(step),
-                    "next_track": self.problem._track_id_for_step(nxt),
+                    "step_track": self._track_id_for_step(step),
+                    "next_track": self._track_id_for_step(nxt),
                     "attribution_mode": mode,
                     "derived_step_num": derived_num,
                     "source_equations": source_eqs,
@@ -190,28 +191,3 @@ class ProblemSOEDiagnostics:
 
     def infer_bad_derived_system_edges(self):
         return list(self.problem.system_trace.get("invalid_derived_edge_labels", []))
-
-    def system_single_variable_assignment(self, equation):
-        return SystemOfEquations.system_single_variable_assignment(equation)
-
-    def system_source_steps_for_derived_track_start(self, derived_step):
-        derived_num = getattr(derived_step, "num", None)
-        if derived_num is None:
-            return []
-        evt = self.problem.system_trace.get("derived_events_by_step_num", {}).get(derived_num)
-        if not evt:
-            return []
-        step_by_num = {
-            getattr(s, "num", None): s
-            for s in self.problem.steps
-            if getattr(s, "num", None) is not None
-        }
-        return [step_by_num[n] for n in evt.get("source_step_nums", []) if n in step_by_num]
-
-    def system_label_for_derived_track_start(self, derived_step):
-        source_steps = self.system_source_steps_for_derived_track_start(derived_step)
-        if len(source_steps) < 2:
-            return None
-        eq_a = source_steps[0].raw_step
-        eq_b = source_steps[1].raw_step
-        return f"{eq_a} ; {eq_b} -> {derived_step.raw_step}"

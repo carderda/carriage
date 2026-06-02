@@ -155,13 +155,6 @@ class Problem:
     def configure_task_rubric(cls, problem_task_lookup):
         cls.TASK_KIND_BY_NUMBER = dict(problem_task_lookup or {})
 
-    @classmethod
-    def configure_soe_cache_scope(cls, scope_key):
-        cls.SOE_CACHE_SCOPE = str(scope_key or "Algebra_I")
-        cls.LINEAR_TRANSITION_CACHE_BY_SCOPE.setdefault(
-            cls.SOE_CACHE_SCOPE, {"equation": {}, "expression": {}}
-        )
-
     def __init__(self, problem_work, problem_num=None, task_kind=None, print_flag=False):
         self.print_flag = print_flag
         self._configure_logger()
@@ -490,56 +483,20 @@ class Problem:
         if nxt is None:
             return f"{step.raw_step} -> <NO NEXT STEP>"
 
-        display_builder_by_form = {
-            "system": self._system_context_transition_label,
-        }
-        builder = display_builder_by_form.get(self.problem_form)
-        if builder is None:
+        if self.problem_form == "system":
+            label = self.soe_diagnostics.system_context_transition_label(step, nxt)
+            if label:
+                return label
             return self.diagnostic_transition_key_for_step(step)
 
-        label = builder(step, nxt)
-        return label if label else self.diagnostic_transition_key_for_step(step)
-
-    def _system_context_transition_label(self, step, nxt):
-        return self.soe_diagnostics.system_context_transition_label(step, nxt)
-
-    def _is_symbolic_solve_rewrite_edge(self, step, nxt):
-        return self.soe_diagnostics.is_symbolic_solve_rewrite_edge(step, nxt)
-
-    def _system_derived_attribution_for_transition(self, step, nxt):
-        return self.soe_diagnostics.system_derived_attribution_for_transition(step, nxt)
+        return self.diagnostic_transition_key_for_step(step)
 
     def diagnostic_system_mistake_trace(self):
         return self.soe_diagnostics.diagnostic_system_mistake_trace()
 
-    def _track_id_for_step(self, step):
-        step_num = getattr(step, "num", None)
-        return self._track_id_for_step_num(step_num)
-
-    def _track_id_for_step_num(self, step_num):
-        return self.soe_orchestrator.track_id_for_step_num(step_num)
-
-    def _track_prev_step_num(self, step_num):
-        return self.soe_orchestrator.track_prev_step_num(step_num)
-
-    def _track_next_step_num(self, step_num):
-        return self.soe_orchestrator.track_next_step_num(step_num)
-
     def diagnostic_inferred_system_mistake_edges(self):
         return self.soe_diagnostics.diagnostic_inferred_system_mistake_edges()
 
-    def _infer_bad_derived_system_edges(self):
-        return self.soe_diagnostics.infer_bad_derived_system_edges()
-
-    def _system_single_variable_assignment(self, equation):
-        return self.soe_diagnostics.system_single_variable_assignment(equation)
-
-    def _system_source_steps_for_derived_track_start(self, derived_step):
-        return self.soe_diagnostics.system_source_steps_for_derived_track_start(derived_step)
-
-    def _system_label_for_derived_track_start(self, derived_step):
-        return self.soe_diagnostics.system_label_for_derived_track_start(derived_step)
-        
     def summary(self):
         """"
         returns str summarizing Problem & correctness; if incorrect, provides mistakes
