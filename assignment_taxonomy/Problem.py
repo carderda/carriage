@@ -120,17 +120,14 @@ INVARIANTS
 
 ###################################################################################
 
-import transformation_assessment.TransformationAnalyzer as TransformationAnalyzer
-
 import transformation_assessment.Transformation as Transformation
 
 import mistake_processing.MistakeNarrative as mn
 from mistake_processing.ProcessedMistakes import ProcessedMistakes
 
-from assignment_taxonomy.Operation import Operation
 from assignment_taxonomy.Step import Step
+from assignment_taxonomy.linear_transitions import ProblemLinearPipeline
 from assignment_taxonomy.system_of_equations import ProblemSOEPipeline
-from caching.TransitionCacheService import TransitionCacheService
 from tasks.MathTask import build_math_task, normalize_task_kind
 
 import re
@@ -177,6 +174,7 @@ class Problem:
         self.task_kind = self.math_task.task_kind
         self.problem_form = self.math_task.expected_form()
         self.soe = ProblemSOEPipeline(self)
+        self.linear = ProblemLinearPipeline(self)
         self.build_steps()
         self.link_steps()
         self.system_tracks = {}
@@ -192,7 +190,7 @@ class Problem:
         if self.task_kind == "solve_system_of_equations":
             self.soe.setup()
         else:
-            self._attach_linear_transformations()
+            self.linear.attach_transformations()
 
         self.raw_steps_with_transformation_mistakes = []
 
@@ -301,99 +299,6 @@ class Problem:
                 self.steps[i].update_prev(self.steps[i-1])
             if i < len(self.steps) - 1:
                 self.steps[i].update_next(self.steps[i+1])
-
-    def _attach_linear_transformations(self):
-        expression_task_kinds = {
-            "simplify_expression",
-            "reduce_fraction",
-            "binomial_expansion",
-            "factor_polynomial",
-            "combine_like_terms",
-        }
-        for step in self.steps:
-            if not step.next:
-                continue
-            if not step.math_object or not step.next.math_object:
-                continue
-
-            if self.task_kind == "solve_for_variable":
-                transition = self._cached_linear_transition(step, step.next, "equation")
-            elif self.task_kind in expression_task_kinds:
-                transition = self._cached_linear_transition(step, step.next, "expression")
-            else:
-                raise ValueError(f"Unsupported task kind: {self.task_kind}")
-
-            step.update_transformation_to_next_step(transition)
-
-    def _cached_linear_transition(self, step_a, step_b, transition_kind):
-        def _compute_payload():
-            if transition_kind == "equation":
-                analyzer = TransformationAnalyzer.EquationTransformationAnalyzer(step_a, step_b)
-            else:
-                analyzer = TransformationAnalyzer.ExpressionTransformationAnalyzer(step_a, step_b)
-            return self._serialize_linear_transition_payload(analyzer)
-
-        if transition_kind == "equation":
-            payload = TransitionCacheService.get_or_compute_linear_eq_transition(
-                step_a, step_b, _compute_payload
-            )
-        else:
-            payload = TransitionCacheService.get_or_compute_expression_transition(
-                step_a, step_b, _compute_payload
-            )
-        return self._hydrate_linear_transformation(step_a, step_b, payload)
-
-    @staticmethod
-    def _serialize_linear_transition_payload(analyzer):
-        T = analyzer.transformation
-        op = analyzer.operation
-        return {
-            "validity": T.validity,
-            "logical": T.logical,
-            "desc_logic": T.desc_logic,
-            "operation_type": getattr(op, "type", None),
-            "operation_value": getattr(op, "value", None),
-            "operation_side": getattr(op, "side", None),
-            "transition_result": getattr(T, "transition_result", None),
-        }
-
-    @staticmethod
-    def _hydrate_linear_transformation(step_a, step_b, payload):
-        T = Transformation.Transformation(step_a, step_b)
-        op_type = payload.get("operation_type")
-        if op_type is not None:
-            op = Operation(
-                op_type,
-                payload.get("operation_value"),
-                payload.get("operation_side"),
-            )
-            T.operation = op
-        T.update_validity(payload.get("validity"))
-        T.update_logical(payload.get("logical"))
-        T.update_desc_logic(payload.get("desc_logic"))
-        T.transition_result = payload.get("transition_result")
-        return T
-
-    # if multiple transformations happen in one step... ?
-    def classify_transformation(self, step_a, step_b):
-        """
-        returns "equivalent",
-        • "multiplied both sides"
-        • added constant
-        • divided incorrectly
-        • dropped term
-        • solved for variable
-        • etc
-        """
-
-        # if equation...
-        if step_a.equation and step_b.equation:
-            return TransformationAnalyzer.EquationTransformationAnalyzer(step_a, step_b)
-
-        if step_a.expression and step_b.expression:
-            return TransformationAnalyzer.ExpressionTransformationAnalyzer(step_a, step_b)
-
-        raise ValueError("unsupported step pairing for transformation")
 
     def is_problem_correct(self):
         """
