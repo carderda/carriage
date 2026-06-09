@@ -1,4 +1,4 @@
-"""SOE step-list filtering during Problem.build_steps."""
+"""SOE step-list filtering during Problem step building."""
 
 from sympy import simplify
 

@@ -125,14 +125,12 @@ import transformation_assessment.Transformation as Transformation
 import mistake_processing.MistakeNarrative as mn
 from mistake_processing.ProcessedMistakes import ProcessedMistakes
 
-from assignment_taxonomy.Step import Step
 from assignment_taxonomy.diagnostics import ProblemDiagnostics
 from assignment_taxonomy.linear_transitions import ProblemLinearPipeline
+from assignment_taxonomy.step_building import ProblemStepBuilder
 from assignment_taxonomy.system_of_equations import ProblemSOEPipeline
 from tasks.MathTask import build_math_task, normalize_task_kind
 
-import re
-from tasks.MathLinePolicy import expand_compound_step_line
 import logging
 
 logger = logging.getLogger(__name__)
@@ -177,6 +175,7 @@ class Problem:
         self.soe = ProblemSOEPipeline(self)
         self.linear = ProblemLinearPipeline(self)
         self.diagnostics = ProblemDiagnostics(self)
+        self.step_builder = ProblemStepBuilder(self)
         self.build_steps()
         self.link_steps()
         self.system_tracks = {}
@@ -225,69 +224,8 @@ class Problem:
         logger.info("%s", self)
         
     def build_steps(self):
-        """
-        fill self.steps
-
-        for each step in self.steps, 
-            step.prev = None
-            step.next = None
-            step.transformation_to_next_step = None
-        """
-        cleaned_lines = []
-
-        for line in self.raw_work:
-            if not line:
-                continue
-            
-            s = line.strip()
-
-            # filter out latex delimiters
-            if s in ("$$", "\\[", "\\]"):
-                continue
-
-            # filter out array begin/end
-            if s.startswith("\\begin"):
-                continue
-            if s.startswith("\\end"):
-                continue
-
-            # filter out assignment header lines
-            if re.match(r'^(HW|ICW|Exam)\s+\d+$', s):
-                continue
-
-
-            # split multi-steps on latex newline
-            parts = s.split("\\\\")
-            for p in parts:
-                p = p.strip()
-                if not p:
-                    continue
-                cleaned_lines.append(p)
-
-        seen_system_equation_signatures = set()
-        for line in cleaned_lines:
-            normalized_steps = expand_compound_step_line(line, self.problem_form)
-            for step_text in normalized_steps:
-                step = Step(
-                    step_text,
-                    prefer_form=self.problem_form,
-                    print_flag=self.print_flag,
-                )
-                # Drop operation-only work (e.g. "-7", "+6 +6") that does not parse as
-                # an equation/expression. Keeping them breaks adjacency for transforms.
-                if not step.math_object:
-                    logger.debug("discarding non-math step line: %s", step_text)
-                    continue
-                if self.soe.should_ignore_duplicate_system_rewrite(
-                    step, seen_system_equation_signatures
-                ):
-                    self.ignored_system_rewrite_steps.append(step.raw_step)
-                    logger.debug(
-                        "ignoring repeated system rewrite step: %s", step.raw_step
-                    )
-                    continue
-                self.steps.append(step)
-                self.soe.note_accepted_system_step(step, seen_system_equation_signatures)
+        """Fill ``self.steps`` from ``self.raw_work``."""
+        self.step_builder.build()
 
     def link_steps(self):
         """
