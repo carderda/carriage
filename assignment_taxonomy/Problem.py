@@ -126,6 +126,7 @@ import mistake_processing.MistakeNarrative as mn
 from mistake_processing.ProcessedMistakes import ProcessedMistakes
 
 from assignment_taxonomy.Step import Step
+from assignment_taxonomy.diagnostics import ProblemDiagnostics
 from assignment_taxonomy.linear_transitions import ProblemLinearPipeline
 from assignment_taxonomy.system_of_equations import ProblemSOEPipeline
 from tasks.MathTask import build_math_task, normalize_task_kind
@@ -175,6 +176,7 @@ class Problem:
         self.problem_form = self.math_task.expected_form()
         self.soe = ProblemSOEPipeline(self)
         self.linear = ProblemLinearPipeline(self)
+        self.diagnostics = ProblemDiagnostics(self)
         self.build_steps()
         self.link_steps()
         self.system_tracks = {}
@@ -307,7 +309,7 @@ class Problem:
 
         if self.processed_mistakes:
             return False
-        if self.problem_form == "system" and self.diagnostic_inferred_system_mistake_edges():
+        if self.problem_form == "system" and self.diagnostics.inferred_system_mistake_edges():
             return False
         return True
 
@@ -319,8 +321,8 @@ class Problem:
             problem_form=self.problem_form,
             processed_mistakes=self.processed_mistakes,
             system_trace=self.system_trace,
-            diagnostic_transition_display=self.diagnostic_transition_display_for_step,
-            inferred_system_mistake_edges=self.diagnostic_inferred_system_mistake_edges,
+            diagnostic_transition_display=self.diagnostics.transition_display_for_step,
+            inferred_system_mistake_edges=self.diagnostics.inferred_system_mistake_edges,
             inferred_soe_commentary_supplement=self.soe.diagnostics.inferred_soe_commentary_supplement,
         )
 
@@ -338,61 +340,22 @@ class Problem:
         return mn.excel_commentary_fragments(**self._mistake_narrative_kwargs())
 
     def diagnostic_transition_key_for_step(self, step):
-        """Canonical key used for expectation matching in diagnostics."""
-        T = getattr(step, "transformation_to_next_step", None)
-        if T is not None and getattr(T, "step_b", None) is not None:
-            nxt = T.step_b.raw_step
-        else:
-            nxt = step.next.raw_step if step.next else "<NO NEXT STEP>"
-        return f"{step.raw_step} -> {nxt}"
+        return self.diagnostics.transition_key_for_step(step)
 
     def diagnostic_detected_mistake_edges(self):
-        """
-        Canonical detected mistake edges in chronological order.
-        """
-        return [
-            self.diagnostic_transition_key_for_step(step)
-            for step in self.processed_mistakes
-        ]
+        return self.diagnostics.detected_mistake_edges()
 
     def diagnostic_detected_mistake_edges_by_role(self):
-        """
-        Partition detected mistakes into:
-        - causal: first detected student-caused edge (S -> S*)
-        - downstream: later departures from the student branch (S* -> S**, ...)
-        """
-        edges = self.diagnostic_detected_mistake_edges()
-        if not edges:
-            return {"causal": [], "downstream": []}
-        return {"causal": [edges[0]], "downstream": edges[1:]}
+        return self.diagnostics.detected_mistake_edges_by_role()
 
     def diagnostic_transition_display_for_step(self, step):
-        """
-        Teacher-facing transition display.
-
-        - non-SOE tasks: same as canonical key.
-        - SOE tasks:
-            * single-track rewrite: "eq -> eq"
-            * derived system-combine step: "eq1 ; eq2 -> new_eq"
-        """
-        T = getattr(step, "transformation_to_next_step", None)
-        nxt = getattr(T, "step_b", None) if T is not None else step.next
-        if nxt is None:
-            return f"{step.raw_step} -> <NO NEXT STEP>"
-
-        if self.problem_form == "system":
-            label = self.soe.diagnostics.system_context_transition_label(step, nxt)
-            if label:
-                return label
-            return self.diagnostic_transition_key_for_step(step)
-
-        return self.diagnostic_transition_key_for_step(step)
+        return self.diagnostics.transition_display_for_step(step)
 
     def diagnostic_system_mistake_trace(self):
-        return self.soe.diagnostics.diagnostic_system_mistake_trace()
+        return self.diagnostics.system_mistake_trace()
 
     def diagnostic_inferred_system_mistake_edges(self):
-        return self.soe.diagnostics.diagnostic_inferred_system_mistake_edges()
+        return self.diagnostics.inferred_system_mistake_edges()
 
     def summary(self):
         """"

@@ -84,8 +84,8 @@ class ProblemSOEDiagnostics:
             if nxt is None:
                 continue
 
-            raw_edge = self.problem.diagnostic_transition_key_for_step(step)
-            display_edge = self.problem.diagnostic_transition_display_for_step(step)
+            raw_edge = self.problem.diagnostics.transition_key_for_step(step)
+            display_edge = self.problem.diagnostics.transition_display_for_step(step)
             attribution = self.system_derived_attribution_for_transition(step, nxt)
             source_eqs = []
             mode = "none"
