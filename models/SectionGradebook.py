@@ -47,7 +47,6 @@ class SectionGradebook:
         self.filename = filename or DEFAULT_SECTION_FILE
         self.roster_path = roster_path or DEFAULT_ROSTER_FILE
         self.print_flag = print_flag
-        self._configure_logger()
         logger.debug(
             "SectionGradebook init: filename=%s roster=%s",
             self.filename,
@@ -96,9 +95,3 @@ class SectionGradebook:
         for class_hour, classroom in self.classrooms.items():
             lines.append(f"{class_hour}: {len(classroom.students)} students")
         return "\n".join(lines)
-
-    def _configure_logger(self):
-        if self.print_flag:
-            logger.setLevel(logging.INFO)
-        else:
-            logger.setLevel(logging.CRITICAL + 1)

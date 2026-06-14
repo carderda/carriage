@@ -43,7 +43,7 @@ python main.py --debug      # default output shape + DEBUG logging (very noisy)
 
 `main.py` uses **`TARGET_FILE`** inside the script (default `data/algI_raw_section_assignments/SAMPLE_ASSIGNMENT.txt`) — a sample section export with several students and classes. Sample data under `data/algI_*` matches an **Algebra I** pilot shape for 2026–2027; point `TARGET_FILE` at your own export when you wire in real assignments.
 
-- **Default run:** domain modules log at `INFO` (`print_flag=True` on the gradebook).
+- **Default run:** root logger at `INFO` via `main.py`; `print_flag=True` still toggles per-object logging on downstream types (Classroom, Problem, etc.).
 - **`--quiet`:** `WARNING` logs only, **no** canonical expectation dump, short “Wrote: …” summary. Good for screen recordings and low-noise replays.
 
 Roster names and class-hour groupings come from **`data/algI_roster.txt`** (passed as `roster_path` from `main.py` into `SectionGradebook`). That file drives how student names land in the Excel roster columns. If a name appears in the assignment export but not in the roster for that hour, parsing may still proceed, but the teacher sheet is cleanest when the two stay aligned.
