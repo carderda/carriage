@@ -122,7 +122,7 @@ CargoGetGraded/
 ## Debugging
 
 - Run **`python main.py --debug`** for maximum log detail (`DEBUG` on the root logger). Same console structure as the default run (timing lines, canonical diagnostics, `print_flag=True` on the gradebook); only the log volume changes.
-- Canonical diagnostics (`print_canonical_expectation_diagnostics`) run on the default and `--debug` paths only; they are a **dev harness**, not part of the teacher deliverable. Use **`--quiet`** when you want grading + Excel without that dump.
+- Canonical diagnostics (`assignment_taxonomy.diagnostics.print_canonical_expectation_diagnostics`, invoked from `main.py`) run on the default and `--debug` paths only; they are a **dev harness**, not part of the teacher deliverable. Use **`--quiet`** when you want grading + Excel without that dump.
 
 ---
 

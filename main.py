@@ -64,6 +64,7 @@ def main():
             flush=True,
         )
 
+    from assignment_taxonomy.diagnostics import print_canonical_expectation_diagnostics
     from models.SectionGradebook import SectionGradebook
 
     if not args.quiet:
@@ -76,8 +77,8 @@ def main():
         print(section_gradebook)
     diagnostics_start = time.time()
     if not args.quiet:
-        section_gradebook.print_canonical_expectation_diagnostics(
-            debug_system=args.soe_debug
+        print_canonical_expectation_diagnostics(
+            section_gradebook, debug_system=args.soe_debug
         )
         print(f"diagnostics done: {time.time() - diagnostics_start:.2f}s")
 

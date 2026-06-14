@@ -71,7 +71,6 @@ import parsing.ProcessRawSectionAssignments as ProcessRawSectionAssignments
 from models.Classroom import Classroom
 from reporting.ExcelReport import ExcelReport
 from assignment_taxonomy.Problem import Problem
-from assignment_taxonomy.diagnostics import print_canonical_expectation_diagnostics
 import os
 import logging
 logger = logging.getLogger(__name__)
@@ -185,12 +184,6 @@ class SectionGradebook:
         for class_hour, classroom in self.classrooms.items():
             lines.append(f"{class_hour}: {len(classroom.students)} students")
         return "\n".join(lines)
-
-    def print_canonical_expectation_diagnostics(self, debug_system=False):
-        print_canonical_expectation_diagnostics(self, debug_system=debug_system)
-
-    def print_equation_expectation_diagnostics(self):
-        print_canonical_expectation_diagnostics(self)
 
     def _configure_logger(self):
         if self.print_flag:
