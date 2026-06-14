@@ -98,7 +98,7 @@ On each process run, **`main`** does two different jobs up front:
 
 ## Cross-cutting rules
 
-- **Canonical diagnostics** (`models/SectionGradebook.print_canonical_expectation_diagnostics`) compare expected vs detected mistake edges for **fixture** data — development only, not part of the teacher-facing path.
+- **Canonical diagnostics** (`assignment_taxonomy.diagnostics.print_canonical_expectation_diagnostics`) compare expected vs detected mistake edges for **fixture** data — development only, not part of the teacher-facing path.
 - **SymPy / `latex2sympy2`** sit behind `math_engine/Equation.py` / `math_engine/Expression.py` (and systems); cold import cost is why the first run feels slow.
 
 For setup, flags, and sample paths, see **README.md**.
