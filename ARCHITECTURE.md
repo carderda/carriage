@@ -82,7 +82,7 @@ On each process run, **`main`** does two different jobs up front:
 | Layer | Module(s) | Responsibility |
 |--------|-----------|----------------|
 | Entry / dev harness | `main.py` | Wires `TARGET_FILE`, logging flags, `TransitionCacheService.set_active_scope` (before `SectionGradebook` import), optional canonical diagnostics vs `--quiet`. |
-| Section orchestration | `models/SectionGradebook.py` | Calls `load_section_work` + `load_roster`, task rubric hooks, `full_report`. |
+| Section orchestration | `models/SectionGradebook.py` | Join section export + roster, `full_report`. Task rubric seeding via `tasks/section_task_rubric.py`. |
 | Raw text → trees | `parsing/ProcessRawSectionAssignments.py` | Section file layout: HW/ICW/EXAM, `Class:`, names, problems, `Task:` lines; shared helpers for roster file I/O used by SG. |
 | Single-class helpers | `models/ClassAssignments.py` | Reusable split of **one** class file (`load_class_work`, etc.); shares task-line rules with the section parser — **not** the main section I/O layer. |
 | Task vocabulary | `tasks/MathTask.py`, `tasks/MathLinePolicy.py` | Valid `task_kind` strings, normalization, and step-line expansion policy. |

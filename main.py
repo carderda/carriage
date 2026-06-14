@@ -8,13 +8,15 @@ import time
 
 from caching.TransitionCacheService import TransitionCacheService
 
-# Default section export for local runs (override when grading another file).
+# Default section export and roster for local runs (override when grading another file).
+_REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
 TARGET_FILE = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
+    _REPO_ROOT,
     "data",
     "algI_raw_section_assignments",
     "solve_for_variable.txt",
 )
+ROSTER_FILE = os.path.join(_REPO_ROOT, "data", "algI_roster.txt")
 
 
 
@@ -71,7 +73,11 @@ def main():
         print(f"imports done: {time.time() - start:.2f}s")
         print(f"Input section export: {os.path.abspath(TARGET_FILE)}")
 
-    section_gradebook = SectionGradebook(filename=TARGET_FILE, print_flag=print_flag)
+    section_gradebook = SectionGradebook(
+        filename=TARGET_FILE,
+        roster_path=ROSTER_FILE,
+        print_flag=print_flag,
+    )
     if not args.quiet:
         print(f"gradebook built: {time.time() - start:.2f}s")
         print(section_gradebook)

@@ -1,155 +1,67 @@
-# CARGO_GG                                                             SectionGradebook
+# CARGO_GG SectionGradebook
 
 """
-ROLE: Take in class data (from ProcessRawSectionAssignments), & initializes Classroom. 
-      Later, it will update Classroom, but because I currently do one entry per run, 
-      each run greates fresh Classroom objects from scratch.
+ROLE:
+  section orchestration — join roster + parsed section export, grade, write Excel
 
-      
-ATTRIBUTES:
-Sections, & Classroom is an attribute of Sections
+OWNS:
+  classrooms (class_hour -> Classroom)
+  assignment_type, assignment_number, filename
 
+DOES NOT OWN:
+  canonical expectation fixtures (data/canonical_expectations + diagnostics)
+  per-problem grading (Problem / Classroom / StudentAssignment)
+  raw file parsing (parsing.ProcessRawSectionAssignments)
+  default task-kind policy (tasks.section_task_rubric)
 
-METHODS:
-full_report
-
-NOT DIRECT ATTRIBUTES:
-
-
-INVARIANTS:
-    each Classroom in self.classrooms in the same section (e.g. AlgI)
-    len(self.classrooms) >= 1
+FLOW:
+  section file + roster -> load -> Classroom per hour -> full_report -> ExcelReport
 """
 
-###############################################################################################
-
-#                                                                               DATA STRUCTURES
-# instance of SectionGradebook class of the form:
-#
-#                          -
-#       (Classroom1, Classroom2, ...)
-#
-#   self.classrooms = dictionary of Classrooms
-# 
-#   see Classroom.py for info on Classroom
-
-
-#                                                                                ROLE IN SYSTEM
-# Gradebook for classes in the same section; next step is to make Gradebook for all sections (post pilot)
-
-
-#                                                                         SectionGradebook OWNS
-# class SectionGradebook
-# class Classroom
-
-
-#                                                                 SectionGradebook DOES NOT OWN
-# 
-
-#                                                                     SectionGradebook OWNED BY
-# 
-
-#                                                                                     FUNCTIONS
-# 
-
-#                                                                                        ERRORS
-# 
-
-#                                                                              DATA FLOW IN/OUT
-# in: text files
-#   * 
-# out: Excel Sheet updated
-#   * 
-
-
-#                                                                                   ASSUMPTIONS
-# 
-
-###############################################################################################
+import logging
+import os
 
 import parsing.ProcessRawSectionAssignments as ProcessRawSectionAssignments
+from assignment_taxonomy.Problem import Problem
 from models.Classroom import Classroom
 from reporting.ExcelReport import ExcelReport
-from assignment_taxonomy.Problem import Problem
-import os
-import logging
+from tasks.section_task_rubric import build_problem_task_lookup
+
 logger = logging.getLogger(__name__)
 
-SECTION_FILE = "data/algI_raw_section_assignments/simplify_expression.txt"
-SECTION_ROSTER = "data/algI_roster.txt"
-
-# Pilot teacher rubric: problem number -> task kind
-# task kind options:
-# - solve_for_variable
-# - simplify_expression
-# - solve_system_of_equations
-PILOT_PROBLEM_TASK_LOOKUP = {}
-
-
-def infer_task_kind_from_section_filename(filename):
-    """
-    Optional default for **whole-file drill** exports (e.g. ``solve_for_variable.txt``).
-
-    For a **standard mixed-skill assignment**, do not rely on this: put a
-    ``Task: <kind>`` line inside each problem block (parsed in
-    ProcessRawSectionAssignments), and/or set :attr:`PILOT_PROBLEM_TASK_LOOKUP`
-    with per-problem numbers. Explicit per-problem task (from the file or rubric)
-    wins inside :class:`Problem` because it is passed as ``task_kind=``.
-
-    When this function returns a kind, SectionGradebook seeds
-    ``Problem.TASK_KIND_BY_NUMBER`` for numbers 1..30 so problems **without**
-    an explicit ``Task:`` line still pick up the file default. That would
-    conflict with a single file that truly mixes skills **and** omits ``Task:``
-    labels—in that case, omit the filename token or use only PILOT / ``Task:``.
-    """
-    if not filename:
-        return None
-    base = os.path.basename(filename).lower()
-    # Longer / more specific tokens first
-    ordered = (
-        "solve_system_of_equations",
-        "simplify_expression",
-        "solve_for_variable",
-        "combine_like_terms",
-        "binomial_expansion",
-        "factor_polynomial",
-        "reduce_fraction",
-    )
-    for kind in ordered:
-        if kind in base:
-            return kind
-    return None
+_REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
+DEFAULT_SECTION_FILE = os.path.join(
+    _REPO_ROOT, "data", "algI_raw_section_assignments", "simplify_expression.txt"
+)
+DEFAULT_ROSTER_FILE = os.path.join(_REPO_ROOT, "data", "algI_roster.txt")
 
 
 class SectionGradebook:
-    def __init__(self, filename=SECTION_FILE, print_flag=False):
-        self.filename = filename
+    def __init__(
+        self,
+        filename=None,
+        roster_path=None,
+        pilot_task_lookup=None,
+        print_flag=False,
+    ):
+        self.filename = filename or DEFAULT_SECTION_FILE
+        self.roster_path = roster_path or DEFAULT_ROSTER_FILE
         self.print_flag = print_flag
         self._configure_logger()
-        logger.debug("SectionGradebook init: filename=%s", filename)
+        logger.debug(
+            "SectionGradebook init: filename=%s roster=%s",
+            self.filename,
+            self.roster_path,
+        )
         try:
-            inferred_task = infer_task_kind_from_section_filename(filename)
-            spread = (
-                {i: inferred_task for i in range(1, 31)} if inferred_task else {}
+            Problem.configure_task_rubric(
+                build_problem_task_lookup(self.filename, pilot_task_lookup)
             )
-            pilot = dict(PILOT_PROBLEM_TASK_LOOKUP or {})
-            Problem.configure_task_rubric({**spread, **pilot})
 
-            raw_section_data, assignment_type, assignment_number = ProcessRawSectionAssignments.load_section_work(filename)
-            roster = ProcessRawSectionAssignments.load_roster(SECTION_ROSTER)
-            # roster of the form
-            """
-            # data/algI_roster.txt
-            Class: 1st Hour
-            Alex Algebra
-            Bob Binomial
-            Carol Calculus
-
-            Class: 5th Hour
-            Amanda Arithmetic
-            Billie Bijective
-            """
-            
+            raw_section_data, assignment_type, assignment_number = (
+                ProcessRawSectionAssignments.load_section_work(self.filename)
+            )
+            roster = ProcessRawSectionAssignments.load_roster(self.roster_path)
         except ValueError as e:
             logger.info("could not load file %s", e)
             logger.info("ensure file starts with 'HW #, ICW #, or EXAM #'")
@@ -168,16 +80,16 @@ class SectionGradebook:
         }
 
     def full_report(self):
-        # hello update class_hour so that it takes
-        # 1, 1st Hour, 1st & normalizes it to 1st_hour
-        # this will help in naming the file; see ExcelReport
         for class_hour, classroom in self.classrooms.items():
-            report = ExcelReport(classroom, class_hour, 
-                                 self.assignment_type, self.assignment_number,
-                                 print_flag=self.print_flag)
+            report = ExcelReport(
+                classroom,
+                class_hour,
+                self.assignment_type,
+                self.assignment_number,
+                print_flag=self.print_flag,
+            )
             report.build()
             report.save()
-            # generate ExcelReport for each section
 
     def __repr__(self):
         lines = []

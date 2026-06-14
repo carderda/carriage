@@ -166,8 +166,8 @@ class Problem:
             raise ValueError(
                 f"Problem {self.problem_num}: task_kind is required. Add a "
                 "`Task: <kind>` line for this problem in the section export, or set "
-                "Problem.configure_task_rubric (e.g. SectionGradebook filename default "
-                "or PILOT_PROBLEM_TASK_LOOKUP) so this problem number has a task kind."
+                "Problem.configure_task_rubric (e.g. main.py filename default "
+                "or tasks.section_task_rubric.PILOT_PROBLEM_TASK_LOOKUP) so this problem number has a task kind."
             )
         self.math_task = build_math_task(resolved)
         self.task_kind = self.math_task.task_kind

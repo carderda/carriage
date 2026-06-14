@@ -46,7 +46,7 @@ python main.py --debug      # default output shape + DEBUG logging (very noisy)
 - **Default run:** domain modules log at `INFO` (`print_flag=True` on the gradebook).
 - **`--quiet`:** `WARNING` logs only, **no** canonical expectation dump, short “Wrote: …” summary. Good for screen recordings and low-noise replays.
 
-Roster names and class-hour groupings come from **`data/algI_roster.txt`** (wired in `models/SectionGradebook.py`). That file drives how student names land in the Excel roster columns. If a name appears in the assignment export but not in the roster for that hour, parsing may still proceed, but the teacher sheet is cleanest when the two stay aligned.
+Roster names and class-hour groupings come from **`data/algI_roster.txt`** (passed as `roster_path` from `main.py` into `SectionGradebook`). That file drives how student names land in the Excel roster columns. If a name appears in the assignment export but not in the roster for that hour, parsing may still proceed, but the teacher sheet is cleanest when the two stay aligned.
 
 **New term / reset:** delete the generated workbooks under `outputs/` (for example remove `outputs/*.xlsx`) when you want a fresh Excel baseline for the year or semester, then run the pipeline again so `reporting/ExcelReport.py` can rebuild from the current roster and assignments.
 
@@ -67,7 +67,7 @@ The parser expects a predictable layout (details and edge cases live in the modu
 - File opens with something like `HW 1`, `ICW 2`, or `EXAM 1`.
 - `Class: …` introduces a class hour; student blocks use `Name: …`.
 - Problems are numbered (`1.`, `2.`, …).
-- Optional `Task: <task_kind>` selects the rubric for that problem. If you omit it, a **single-skill drill file** can still infer a default from the filename (see `infer_task_kind_from_section_filename` in `models/SectionGradebook.py`).
+- Optional `Task: <task_kind>` selects the rubric for that problem. If you omit it, a **single-skill drill file** can still infer a default from the filename (see `infer_task_kind_from_section_filename` in `tasks/section_task_rubric.py`).
 
 Supported `task_kind` values (normalized in `tasks/MathTask.py`):
 
