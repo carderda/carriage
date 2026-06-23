@@ -1,8 +1,14 @@
 # CargoGetGraded
 
-Grades handwritten algebra work that has already been turned into **LaTeX** (for example after OCR). The pipeline parses a section file, walks each student’s steps line by line, flags mistake transitions, and writes **teacher-facing Excel** workbooks (mastery-style columns, commentary, and room for links out to richer reports later).
+**Carriage** — step-level algebra grading for middle/high school teachers.
+Built by a former high school math teacher & UChicago Math graduate.
+Ingests structured student work (post-OCR LaTeX),
+flags mistake transitions with SymPy, and outputs teacher-facing Excel.
 
-Authoritative pipeline diagram and layer map: [ARCHITECTURE.md](ARCHITECTURE.md).
+**Preview without installing:** [docs/sample_output/](docs/sample_output/)
+**Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md)
+
+Grades handwritten algebra work that has already been turned into **LaTeX** (post OCR). The pipeline parses a section file, initializes each student step as an object, flags mistake transitions, and writes **teacher-facing Excel** workbooks (mastery-style columns, commentary, and room for links out to richer reports later).
 
 ---
 
@@ -17,6 +23,8 @@ Downstream modules assume structured data after parsing; raw file I/O for assign
 ---
 
 ## Requirements
+
+**Stack:** Python 3.9+, SymPy, latex2sympy2, openpyxl · **Tests:** `pytest tests/` (systems of equations regression)
 
 - **Python:** 3.9+ recommended (matches how the project is exercised today).
 
@@ -88,9 +96,7 @@ Supported `task_kind` values (normalized in `tasks/MathTask.py`):
 
 ---
 
-## Repo layout (high level)
-
-```text
+## Repo Layout (high level)
 CargoGetGraded/
 ├── main.py                             # demo entry: cache scope, gradebook, diagnostics, Excel
 ├── models/                             # SectionGradebook, Classroom, Student*, assignments
@@ -115,9 +121,8 @@ CargoGetGraded/
 │   ├── algI_roster.txt
 │   └── algI_raw_section_assignments/   # fixtures & SAMPLE_ASSIGNMENT.txt
 └── outputs/                            # generated; gitignored
-```
 
----
+___
 
 ## Debugging
 

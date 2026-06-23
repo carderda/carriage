@@ -14,7 +14,7 @@ TARGET_FILE = os.path.join(
     _REPO_ROOT,
     "data",
     "algI_raw_section_assignments",
-    "solve_for_variable.txt",
+    "SAMPLE_ASSIGNMENT.txt",
 )
 ROSTER_FILE = os.path.join(_REPO_ROOT, "data", "algI_roster.txt")
 
