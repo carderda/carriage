@@ -11,8 +11,9 @@ and writes teacher-facing Excel workbooks.
 [7th hour](docs/sample_output/7th_hour_HW.xlsx) ·
 [all samples](docs/sample_output/)
 
+**Demo:** [2-minute walkthrough](https://www.dropbox.com/scl/fi/rcxwombbdbkbjdzcffal8/Carriage_Demo.mp4?rlkey=po9i8r3ghnlyk2bd1linxthi5&st=zzouub5b&dl=0) ·
 **Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md) ·
-**Repo:** [https://gitlab.com/cderda/cargogetgraded](https://gitlab.com/cderda/cargogetgraded)
+**Repo:** [gitlab.com/cderda/cargogetgraded](https://gitlab.com/cderda/cargogetgraded)
 
 ---
 
@@ -54,12 +55,12 @@ python main.py --debug      # same as default + DEBUG logging (very noisy)
 
 `--quiet` and `--debug` cannot be used together (the parser will error).
 
-`main.py` uses `**TARGET_FILE**` inside the script (default `data/algI_raw_section_assignments/SAMPLE_ASSIGNMENT.txt`) — a sample section export with several students and classes. Sample data under `data/algI_*` matches an **Algebra I** pilot shape for 2026–2027; point `TARGET_FILE` at your own export when you wire in real assignments.
+`main.py` uses **`TARGET_FILE`** inside the script (default `data/algI_raw_section_assignments/SAMPLE_ASSIGNMENT.txt`) — a sample section export with several students and classes. Sample data under `data/algI_*` matches an **Algebra I** pilot shape for 2026–2027; point `TARGET_FILE` at your own export when you wire in real assignments.
 
 - **Default run:** root logger at `INFO` via `main.py`; `print_flag=True` still toggles per-object logging on downstream types (Classroom, Problem, etc.).
-- `**--quiet`:** `WARNING` logs only, **no** canonical expectation dump, short “Wrote: …” summary. Good for screen recordings and low-noise replays.
+- **`--quiet`:** `WARNING` logs only, **no** canonical expectation dump, short “Wrote: …” summary. Good for screen recordings and low-noise replays.
 
-Roster names and class-hour groupings come from `**data/algI_roster.txt`** (passed as `roster_path` from `main.py` into `SectionGradebook`). That file drives how student names land in the Excel roster columns. If a name appears in the assignment export but not in the roster for that hour, parsing may still proceed, but the teacher sheet is cleanest when the two stay aligned.
+Roster names and class-hour groupings come from **`data/algI_roster.txt`** (passed as `roster_path` from `main.py` into `SectionGradebook`). That file drives how student names land in the Excel roster columns. If a name appears in the assignment export but not in the roster for that hour, parsing may still proceed, but the teacher sheet is cleanest when the two stay aligned.
 
 **New term / reset:** delete the generated workbooks under `outputs/` (for example remove `outputs/*.xlsx`) when you want a fresh Excel baseline for the year or semester, then run the pipeline again so `reporting/ExcelReport.py` can rebuild from the current roster and assignments.
 
@@ -69,9 +70,9 @@ Re-run `main.py` to regenerate fresh workbooks under `outputs/` (gitignored). Co
 
 ## Demo (live or recording)
 
-*[Demo](https://www.dropbox.com/scl/fi/rcxwombbdbkbjdzcffal8/Carriage_Demo.mp4?rlkey=po9i8r3ghnlyk2bd1linxthi5&st=zzouub5b&dl=0)*
+Cold start is **import- and SymPy-heavy**; a gap of **roughly 10–25+ seconds** before the next line appears is normal. If you are **not** using `--quiet`, say something once during that pause, for example: *“Libraries and the computer algebra system are loading; first run after boot is the slow part.”* With **`--quiet`**, that same idea is printed for you as a single line at startup.
 
-Cold start is **import- and SymPy-heavy**; a gap of **roughly 10–25+ seconds** before the next line appears is normal. Run /python [main.py](http://main.py) --quiet/
+For recordings, use **`python main.py --quiet`** (see [demo video](https://www.dropbox.com/scl/fi/rcxwombbdbkbjdzcffal8/Carriage_Demo.mp4?rlkey=po9i8r3ghnlyk2bd1linxthi5&st=zzouub5b&dl=0) linked at the top).
 
 ---
 
@@ -111,8 +112,8 @@ Module map, pipeline diagram, and layer table: **[ARCHITECTURE.md](ARCHITECTURE.
 
 ## Debugging
 
-- Run `**python main.py --debug`** for maximum log detail (`DEBUG` on the root logger). Same console structure as the default run (timing lines, canonical diagnostics, `print_flag=True` on the gradebook); only the log volume changes.
-- Canonical diagnostics (`assignment_taxonomy.diagnostics.print_canonical_expectation_diagnostics`, invoked from `main.py`) run on the default and `--debug` paths only; they are a **dev harness**, not part of the teacher deliverable. Use `**--quiet`** when you want grading + Excel without that dump.
+- Run **`python main.py --debug`** for maximum log detail (`DEBUG` on the root logger). Same console structure as the default run (timing lines, canonical diagnostics, `print_flag=True` on the gradebook); only the log volume changes.
+- Canonical diagnostics (`assignment_taxonomy.diagnostics.print_canonical_expectation_diagnostics`, invoked from `main.py`) run on the default and `--debug` paths only; they are a **dev harness**, not part of the teacher deliverable. Use **`--quiet`** when you want grading + Excel without that dump.
 - **Tests (dev):** `pytest tests/` — SOE regression suite; not required to preview sample Excel or run `main.py`.
 
 ---
