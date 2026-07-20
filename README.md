@@ -85,7 +85,7 @@ The parser expects a predictable layout (details and edge cases live in the modu
 - Problems are numbered (`1.`, `2.`, …).
 - Optional `Task: <task_kind>` selects the rubric for that problem. If you omit it, a **single-skill drill file** can still infer a default from the filename (see `infer_task_kind_from_section_filename` in `tasks/section_task_rubric.py`).
 
-Supported `task_kind` values (normalized in `tasks/MathTask.py` & initialized by teacher in `teacher_ui/index.html`):
+Supported `task_kind` values (normalized in `tasks/MathTask.py` & initialized manually by teacher via `teacher_ui/index.html`):
 
 - `solve_for_variable`
 - `simplify_expression`
