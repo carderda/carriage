@@ -70,7 +70,7 @@ Re-run `main.py` to regenerate fresh workbooks under `outputs/` (gitignored). Co
 
 ## Demo (live or recording)
 
-Cold start is **import- and SymPy-heavy**; a gap of **roughly 10–25+ seconds** before the next line appears is normal. If you are **not** using `--quiet`, say something once during that pause, for example: *“Libraries and the computer algebra system are loading; first run after boot is the slow part.”* With **`--quiet`**, that same idea is printed for you as a single line at startup.
+Cold start is **import- and SymPy-heavy**; a gap of **roughly 10–25+ seconds** before the next line appears is normal.
 
 For recordings, use **`python main.py --quiet`** (see [demo video](https://www.dropbox.com/scl/fi/rcxwombbdbkbjdzcffal8/Carriage_Demo.mp4?rlkey=po9i8r3ghnlyk2bd1linxthi5&st=zzouub5b&dl=0) linked at the top).
 
@@ -85,7 +85,7 @@ The parser expects a predictable layout (details and edge cases live in the modu
 - Problems are numbered (`1.`, `2.`, …).
 - Optional `Task: <task_kind>` selects the rubric for that problem. If you omit it, a **single-skill drill file** can still infer a default from the filename (see `infer_task_kind_from_section_filename` in `tasks/section_task_rubric.py`).
 
-Supported `task_kind` values (normalized in `tasks/MathTask.py`):
+Supported `task_kind` values (normalized in `tasks/MathTask.py` & initialized by teacher in `teacher_ui/index.html`):
 
 - `solve_for_variable`
 - `simplify_expression`
@@ -99,7 +99,6 @@ Supported `task_kind` values (normalized in `tasks/MathTask.py`):
 
 ## Roadmap (context)
 
-- **Near term:** `Task: <task_kind>` from a teacher-facing assignment setup flow (`teacher_ui/` prototype: vanilla JS assignment initializer) instead of hand-editing the export.
 - **Longer term:** if AI joins the pipeline, task labeling might be inferred automatically — the main win would be removing manual labeling as a blocker to teacher workflow.
 
 ---
@@ -113,7 +112,7 @@ Module map, pipeline diagram, and layer table: **[ARCHITECTURE.md](ARCHITECTURE.
 ## Debugging
 
 - Run **`python main.py --debug`** for maximum log detail (`DEBUG` on the root logger). Same console structure as the default run (timing lines, canonical diagnostics, `print_flag=True` on the gradebook); only the log volume changes.
-- Canonical diagnostics (`assignment_taxonomy.diagnostics.print_canonical_expectation_diagnostics`, invoked from `main.py`) run on the default and `--debug` paths only; they are a **dev harness**, not part of the teacher deliverable. Use **`--quiet`** when you want grading + Excel without that dump.
+- Canonical diagnostics (`assignment_taxonomy.diagnostics.print_canonical_expectation_diagnostics`, invoked from `main.py`) run on the default and `--debug` paths only; they are a **dev harness**, not part of the teacher deliverable. Use **`--quiet`** when this is not needed.
 - **Tests (dev):** `pytest tests/` — SOE regression suite; not required to preview sample Excel or run `main.py`.
 
 ---
