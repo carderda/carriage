@@ -17,8 +17,8 @@ flowchart LR
   TC[caching/TransitionCacheService]
 
   subgraph inputs [Inputs]
-    A[Section LATEX file (post OCR)]
-    R[Roster file]
+    A["Section LATEX file (post OCR)"]
+    R["Roster file"]
   end
   subgraph parse [Parse I/O boundary]
     P["parsing/ProcessRawSectionAssignments"]
