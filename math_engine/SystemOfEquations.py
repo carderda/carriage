@@ -1242,5 +1242,40 @@ class SystemOfEquations:
                     return True
         return False
 
+    @classmethod
+    def clear_all_cache_scopes(cls):
+        """Clear every TransitionCacheService scope (all namespaces, all scope keys)."""
+        TransitionCacheService.clear_all_scopes()
+
+    @classmethod
+    def set_active_cache_scope(cls, scope_key):
+        """Set the active TransitionCacheService scope (e.g. per test run or per section)."""
+        TransitionCacheService.set_active_scope(scope_key)
+
+    @classmethod
+    def cache_stats_for_scope(cls, scope_key=None):
+        """
+        Aggregate TransitionCacheService stats across the namespaces this class drives
+        (soe_equation_transition, linear_equation_transition, linear_expression_transition)
+        for the given scope (defaults to the active scope).
+        """
+        namespaces = (
+            "soe_equation_transition",
+            "linear_equation_transition",
+            "linear_expression_transition",
+        )
+        totals = {"hits": 0, "misses": 0, "evictions": 0, "size": 0}
+        by_namespace = {}
+        for namespace in namespaces:
+            stats = TransitionCacheService.cache_stats(namespace, scope_key)
+            by_namespace[namespace] = stats
+            totals["hits"] += stats["hits"]
+            totals["misses"] += stats["misses"]
+            totals["evictions"] += stats["evictions"]
+            totals["size"] += stats["size"]
+        totals["scope"] = scope_key or TransitionCacheService.get_active_scope()
+        totals["by_namespace"] = by_namespace
+        return totals
+
     def __str__(self):
         return self.system_str
